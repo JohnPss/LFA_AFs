@@ -36,7 +36,14 @@ transicoes:
 q0 a q0 q1              # origem símbolo destino [destino ...]
 q0 & q2                 # '&' = transição lambda (λ)
 ```
-Detalhes e regras de validação: ver issue #4 e `docs/PLANO.md`.
+Regras (qualquer violação mostra `arquivo:linha: mensagem` e o arquivo é recusado):
+- As 5 linhas de cabeçalho são obrigatórias e nesta ordem: `alfabeto`, `estados`, `iniciais`, `finais`, `transicoes`.
+- Símbolos têm 1 caractere; `&` (lambda) e `#` (comentário) não podem ser símbolos; máximo 16.
+- Estados têm nomes distintos, sem espaço, com até 31 caracteres; máximo 64.
+- Pelo menos 1 estado inicial; `finais:` pode ficar vazio (linguagem vazia).
+- Transição repetida é aceita (não muda nada); finais de linha do Windows (CRLF) são aceitos.
+
+Para conferir um arquivo: `bin/lfa --mostra exemplos/afn_exemplo.txt`.
 
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.

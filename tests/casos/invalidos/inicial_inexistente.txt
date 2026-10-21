@@ -1,0 +1,5 @@
+alfabeto: a
+estados: q0
+iniciais: q9
+finais:
+transicoes:
