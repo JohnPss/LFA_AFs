@@ -1,0 +1,9 @@
+# AFN-lambda ('&' = lambda): aceita a* seguido de b*
+alfabeto: a b
+estados: q0 q1
+iniciais: q0
+finais: q1
+transicoes:
+q0 a q0
+q0 & q1
+q1 b q1
