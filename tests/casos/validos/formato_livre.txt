@@ -1,0 +1,11 @@
+# arquivo com formato "livre"
+
+   alfabeto:   a	b   # comentario
+estados: q0 q1 q2
+iniciais: q0 q2
+finais:
+transicoes:
+  q0 a q1 q2
+q0 a q1
+q1 & q2
+	q2 b q0
