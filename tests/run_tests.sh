@@ -1,12 +1,13 @@
 #!/bin/sh
 # Roda todos os testes (chamado por "make test", a partir da raiz do repo).
-# Cada bin/test_* retorna 0 se passou; o script falha se qualquer um falhar.
+# Para cada tests/test_X.c roda bin/test_X, que retorna 0 se passou.
+# (Ir pelos fontes evita rodar binarios velhos que sobraram em bin/ de outra branch.)
 falhou=0
 
 ./bin/lfa --selftest > /dev/null || { echo "selftest FALHOU"; falhou=1; }
 
-for t in bin/test_*; do
-    [ -x "$t" ] || continue
+for fonte in tests/test_*.c; do
+    t="bin/$(basename "$fonte" .c)"
     "$t" || falhou=1
 done
 
