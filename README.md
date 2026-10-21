@@ -15,7 +15,7 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 | 7 | Interseção (AFD-2) | `src/produto.c` | ⬜ |
 | 8 | Subtração (AFD-2) | `src/produto.c` | ⬜ |
 | 9 | Complemento (AFD-1) | `src/minimiza.c` | ⬜ |
-| 10 | Exportar AFs (.txt, .dot, .jff) | `src/exporta.c` | ⬜ |
+| 10 | Exportar AFs (.txt, .dot, .jff) | `src/exporta.c` | ✅ |
 
 ## Compilar e testar
 ```
