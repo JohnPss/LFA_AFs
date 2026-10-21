@@ -110,9 +110,9 @@ Há um "autômato atual" e uma **lista de autômatos carregados** (para operaç�
 | Pessoa | Responsabilidade | Itens do quadro | Carga |
 |---|---|---|---|
 | **P1 — JohnPss** (líder/integração) | Esqueleto do repo, Makefile, struct, parser, impressão, menu, exportação, README, revisão final de PRs | 1, 10 (+ base de tudo) | alta no início, média depois |
-| **P2** | Fecho-λ, AFN-λ→AFN, subconjuntos AFN→AFD, casos de teste de conversão | 2, 3 | média-alta |
-| **P3** | Completar AFD, remover inalcançáveis, minimização, complemento, **verificador de equivalência** (oráculo de testes) | 4, 9 | média-alta |
-| **P4** | Simulação (terminal + arquivo), produto cartesiano (união/interseção/subtração), arquivos de palavras | 5, 6, 7, 8 | média-alta |
+| **P2 — @peixotoigor** | Fecho-λ, AFN-λ→AFN, subconjuntos AFN→AFD, casos de teste de conversão | 2, 3 | média-alta |
+| **P3 — @joaovitor3105** | Completar AFD, remover inalcançáveis, minimização, complemento, **verificador de equivalência** (oráculo de testes) | 4, 9 | média-alta |
+| **P4 — @Lucas-Roseno** | Simulação (terminal + arquivo), produto cartesiano (união/interseção/subtração), arquivos de palavras | 5, 6, 7, 8 | média-alta |
 
 Todos: escrever os próprios testes, o próprio trecho do relatório e **os próprios slides**. **Regra de ouro:** cada pessoa deve conseguir explicar o código dos outros em nível alto; revisão cruzada de PR serve para isso (ver §7).
 

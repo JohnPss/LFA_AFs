@@ -50,6 +50,16 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/afn_exemplo.txt`.
 - Sem `malloc`: vetores de tamanho fixo (`MAX_EST = 64`, `MAX_SIM = 16`).
 - Conjunto de estados = bitmask de 64 bits (`Conj`).
 
+## Equipe
+| Papel | Pessoa | Responsabilidade | Issues | Revisa PRs de |
+|---|---|---|---|---|
+| P1 (líder) | @JohnPss | núcleo, parser, item 1, item 10, menu, integração | #2–#7, #18, #19, #24, #30 | P2 |
+| P2 | @peixotoigor | itens 2 e 3 (fecho-λ, AFN-λ→AFN, AFN→AFD) | #8, #9, #10, #22, #26 | P3 |
+| P3 | @joaovitor3105 | itens 4 e 9 (minimização, complemento) + oráculo de equivalência | #11, #12, #13, #21 | P4 |
+| P4 | @Lucas-Roseno | itens 5 a 8 (testar palavras, união, interseção, subtração) | #14–#17, #20 | P1 |
+
+Issues compartilhadas por todos: #4 (aprovar formato), #23, #25, #27, #28, #29. O `.github/CODEOWNERS` pede a revisão do anel automaticamente.
+
 ## Organização do time
 - Plano completo: [`docs/PLANO.md`](docs/PLANO.md)
 - Como contribuir (branches, commits, PRs, revisão): [`CONTRIBUTING.md`](CONTRIBUTING.md)

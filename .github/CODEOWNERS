@@ -1,0 +1,26 @@
+# CODEOWNERS - o GitHub pede revisao automaticamente a quem e dono do arquivo alterado.
+# Seguimos a revisao em anel do CONTRIBUTING.md: o "dono" aqui e o REVISOR do autor.
+#   P1 @JohnPss revisa P2 · P2 @peixotoigor revisa P3 · P3 @joaovitor3105 revisa P4 · P4 @Lucas-Roseno revisa P1
+# A ultima regra que casa com o arquivo e a que vale.
+
+# Padrao (exemplos, testes, docs, README): o lider/integrador revisa
+*                   @JohnPss
+
+# Codigo do P1 (nucleo, parser, exportacao, menu, build, CI) -> revisado por P4
+/src/automato.*     @Lucas-Roseno
+/src/io.*           @Lucas-Roseno
+/src/exporta.*      @Lucas-Roseno
+/src/main.c         @Lucas-Roseno
+/Makefile           @Lucas-Roseno
+/.github/           @Lucas-Roseno
+
+# Codigo do P2 (itens 2 e 3: conversoes) -> revisado por P1
+/src/conv.*         @JohnPss
+
+# Codigo do P3 (itens 4 e 9: minimizacao, complemento, oraculo) -> revisado por P2
+/src/minimiza.*     @peixotoigor
+/tests/equiv.c      @peixotoigor
+
+# Codigo do P4 (itens 5 a 8: simulacao e produto) -> revisado por P3
+/src/simula.*       @joaovitor3105
+/src/produto.*      @joaovitor3105
