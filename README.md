@@ -6,7 +6,7 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 
 | # | Funcionalidade | Módulo | Status |
 |---|---|---|---|
-| 1 | AFN de múltiplos estados iniciais → AFN-λ | `src/conv.c` | ⬜ |
+| 1 | AFN de múltiplos estados iniciais → AFN-λ | `src/conv.c` | ✅ |
 | 2 | AFN-λ → AFN | `src/conv.c` | ⬜ |
 | 3 | AFN → AFD | `src/conv.c` | ⬜ |
 | 4 | Minimizar AFD | `src/minimiza.c` | ⬜ |
