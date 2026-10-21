@@ -1,8 +1,76 @@
+#include <stdio.h>
 #include <string.h>
 #include "automato.h"
 
+/* ---------- conjuntos ---------- */
+
+/* Conta os bits ligados: c & (c - 1) apaga o bit mais baixo a cada volta. */
+int conj_conta(Conj c) {
+    int n = 0;
+    while (c) {
+        c &= c - 1;
+        n++;
+    }
+    return n;
+}
+
+/* Menor estado do conjunto (em um AFD, o unico destino de delta[q][a]). */
+int conj_primeiro(Conj c) {
+    for (int i = 0; i < MAX_EST; i++)
+        if (CONJ_TEM(c, i)) return i;
+    return -1;
+}
+
+/* {0, ..., n-1}. Deslocar 1ULL por 64 e indefinido em C, por isso o caso especial. */
+Conj conj_todos(int n) {
+    if (n >= MAX_EST) return ~0ULL;
+    return CONJ_UNITARIO(n) - 1;
+}
+
+/* ---------- criacao ---------- */
+
 /* Zera tudo: sem estados, sem simbolos, sem transicoes. */
 void auto_zera(Automato *a) { memset(a, 0, sizeof *a); }
+
+/* Copia completa (a struct nao tem ponteiros, entao atribuir basta). */
+void auto_copia(const Automato *src, Automato *dst) { *dst = *src; }
+
+/* Novo estado sem transicoes, nao inicial e nao final. Nomes longos sao truncados. */
+int auto_adiciona_estado(Automato *a, const char *nome) {
+    int q = a->n_est;
+    if (q == MAX_EST) return -1;
+    snprintf(a->nome[q], TAM_NOME, "%s", nome);
+    memset(a->delta[q], 0, sizeof a->delta[q]);
+    a->ini &= ~CONJ_UNITARIO(q);
+    a->fin &= ~CONJ_UNITARIO(q);
+    a->n_est++;
+    return q;
+}
+
+/* Novo simbolo no fim do alfabeto (nao verifica repeticao: quem chama verifica). */
+int auto_adiciona_simbolo(Automato *a, char c) {
+    if (a->n_sim == MAX_SIM) return -1;
+    a->alfa[a->n_sim] = c;
+    return a->n_sim++;
+}
+
+/* Liga o bit de dest em delta[q][s]. Repetir a mesma transicao nao muda nada. */
+void auto_adiciona_transicao(Automato *a, int q, int s, int dest) {
+    a->delta[q][s] |= CONJ_UNITARIO(dest);
+}
+
+/* Gera um nome que ainda nao existe: "base", depois "base_", "base__"... */
+void auto_nome_unico(const Automato *a, const char *base, char nome[TAM_NOME]) {
+    size_t n;
+    snprintf(nome, TAM_NOME, "%s", base);
+    n = strlen(nome);
+    while (auto_indice_estado(a, nome) >= 0 && n < TAM_NOME - 1) {
+        nome[n++] = '_';
+        nome[n] = '\0';
+    }
+}
+
+/* ---------- consulta ---------- */
 
 int auto_indice_simbolo(const Automato *a, char c) {
     for (int i = 0; i < a->n_sim; i++)
@@ -18,18 +86,16 @@ int auto_indice_estado(const Automato *a, const char *nome) {
 
 /* AFD: um unico inicial, sem lambda, no maximo 1 destino por (estado, simbolo). */
 int auto_e_afd(const Automato *a) {
-    if (a->ini == 0 || (a->ini & (a->ini - 1))) return 0;   /* exatamente 1 bit */
+    if (conj_conta(a->ini) != 1) return 0;
     for (int q = 0; q < a->n_est; q++) {
         if (a->delta[q][LAMBDA]) return 0;
-        for (int s = 0; s < a->n_sim; s++) {
-            Conj d = a->delta[q][s];
-            if (d & (d - 1)) return 0;                      /* mais de 1 destino */
-        }
+        for (int s = 0; s < a->n_sim; s++)
+            if (conj_conta(a->delta[q][s]) > 1) return 0;
     }
     return 1;
 }
 
-/* Completo: todo (q,a) tem exatamente 1 destino. */
+/* Completo: nenhum (q, a) sem destino. Junto com auto_e_afd = "AFD completo". */
 int auto_e_completo(const Automato *a) {
     for (int q = 0; q < a->n_est; q++)
         for (int s = 0; s < a->n_sim; s++)

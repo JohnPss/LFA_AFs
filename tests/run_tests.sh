@@ -1,6 +1,18 @@
 #!/bin/sh
-# Roda todos os testes. Cada PR deve manter este script verde.
-# TODO (issue #22): executar casos de tests/casos e comparar com o esperado.
-set -e
-./bin/lfa --selftest
+# Roda todos os testes (chamado por "make test", a partir da raiz do repo).
+# Para cada tests/test_X.c roda bin/test_X, que retorna 0 se passou.
+# (Ir pelos fontes evita rodar binarios velhos que sobraram em bin/ de outra branch.)
+falhou=0
+
+./bin/lfa --selftest > /dev/null || { echo "selftest FALHOU"; falhou=1; }
+
+for fonte in tests/test_*.c; do
+    t="bin/$(basename "$fonte" .c)"
+    "$t" || falhou=1
+done
+
+if [ "$falhou" -ne 0 ]; then
+    echo "testes: FALHARAM"
+    exit 1
+fi
 echo "testes: ok"
