@@ -10,7 +10,8 @@
 7. Merge por **squash**. Apague a branch.
 
 ## Revisão em anel
-P1 revisa P2 · P2 revisa P3 · P3 revisa P4 · P4 revisa P1.
+P1 @JohnPss revisa P2 · P2 @peixotoigor revisa P3 · P3 @joaovitor3105 revisa P4 · P4 @Lucas-Roseno revisa P1.
+O `.github/CODEOWNERS` já pede essa revisão automaticamente quando o PR mexe nos arquivos de cada módulo.
 
 ## Regras de código
 - C99, `-Wall -Wextra -pedantic -Werror`, sem `malloc` (salvo decisão do grupo em issue).
