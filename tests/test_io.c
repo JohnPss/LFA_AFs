@@ -53,6 +53,16 @@ static void testa_formato_livre(void) {
     CHECA(a.delta[2][1] == CONJ_UNITARIO(0));                       /* ultima linha sem \n */
 }
 
+/* No limite: 64 estados, 16 simbolos, nomes de 31 caracteres, linhas de ~2100 caracteres. */
+static void testa_limite(void) {
+    Automato a;
+    CHECA(auto_le("tests/casos/validos/limite_64_estados.txt", &a) == 0);
+    CHECA(a.n_est == MAX_EST && a.n_sim == MAX_SIM);
+    CHECA(strlen(a.nome[63]) == TAM_NOME - 1);
+    CHECA(a.delta[0][0] == conj_todos(MAX_EST));
+    CHECA(a.fin == CONJ_UNITARIO(63));
+}
+
 /* Le o arquivo inteiro em buf (para procurar as mensagens de erro). */
 static void le_tudo(const char *arq, char *buf, size_t tam) {
     FILE *f = fopen(arq, "r");
@@ -83,6 +93,7 @@ int main(void) {
     testa_afn_exemplo();
     testa_afnlambda_exemplo();
     testa_formato_livre();
+    testa_limite();
     testa_invalidos();
     return FIM_TESTES();
 }

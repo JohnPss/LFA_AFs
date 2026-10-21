@@ -17,7 +17,7 @@
 #include <string.h>
 #include "io.h"
 
-#define TAM_LINHA  1024
+#define TAM_LINHA  4096                         /* cabe "estados:" com 64 nomes de 31 caracteres */
 #define TAM_CELULA (MAX_EST * (TAM_NOME + 1) + 3)   /* "{q0,q1,...}" com todos os estados */
 #define SEPARA     " \t"
 
