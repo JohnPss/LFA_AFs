@@ -24,7 +24,89 @@ int multi_ini_para_afnlambda(const Automato *in, Automato *out) {
     return 0;
 }
 
-/* TODO: issues #8, #9 (item 2), #10 (item 3) */
-Conj fecho_lambda(const Automato *a, Conj s) { (void)a; return s; }
-int  afnlambda_para_afn(const Automato *in, Automato *out) { (void)in; (void)out; return -1; }
+Conj fecho_lambda(const Automato *a, Conj s){
+    /* Calula todos os estados alcançaveis por lambda a partir do cojunto s
+    usando apenas transiçoes lambda 
+    */
+    Conj fecho = s;
+    int pilha[MAX_EST];
+    int topo = 0;
+
+    /* Coloca na pilha todos os estados que ja estão em s
+    */
+    for (int q = 0; q<a ->n_est; q++ ){
+        if (CONJ_TEM(s,q)){
+            pilha[topo++] = q;
+        }
+    }
+    // Enquanto tiver estados para serem explorados na pilha
+    while (topo >0){
+        int u = pilha[--topo]; // retira o ultimo estado adicionado na pilha
+        Conj destinos = a->delta[u][LAMBDA]; // Consulta os estinos alcançaveis por lambda a partir de u
+        
+        // Itera sobre cada possível estado do  v
+        for (int v = 0; v < a->n_est; v++ ){
+            // se v nao estiver em fecho e for um destino alcançavel por lambda 
+            if(CONJ_TEM(destinos, v)&& !CONJ_TEM(fecho, v)){
+                fecho |= CONJ_UNITARIO(v); // adiciona v em fecho
+                pilha[topo++] = v; // adiciona v na pilha para ser explorado
+            }
+            
+        }
+
+    }
+    // Retorna o fecho por lambda de s
+    return fecho; 
+    
+}
+
+/* Funcao que converte um AFN-lambda em um AFN, removendo as transicoes lambda */
+int  afnlambda_para_afn(const Automato *in, Automato *out) {
+    /* delta(q,a) - fecho(delta(fecho(q),a))
+    q vira final se o seu fecho contem algum estado final original
+    depois zera a coluna delta 
+    */
+
+    if(!in || !out) return -1;
+
+    // Variavel auxiliar para caso in e out apontem para o mesmo automato
+    Automato res;
+    auto_copia(in, &res);
+
+    // Recalcula estados finais, e q vira final se o seu fecho contem algum estado final original
+    res.fin = CONJ_VAZIO;
+    for (int q = 0; q< in->n_est; q++){
+        Conj fecho_q = fecho_lambda(in, CONJ_UNITARIO(q));
+        if ((fecho_q & in->fin) != CONJ_VAZIO){
+            res.fin |= CONJ_UNITARIO(q);
+        }
+    }   
+
+    // Recalcula transições para estado q e estado s
+    for (int q=0; q< in->n_est;q++){
+        Conj fecho_q = fecho_lambda(in, CONJ_UNITARIO(q));
+        
+        for (int s= 0; s< in->n_sim;s++){
+            Conj destino_simbolo = CONJ_VAZIO;
+
+            // Verifica e enontra todos os destinos lendo s a partir do fecho de q
+            for (int u =0; u < in->n_est; u++){
+                if(CONJ_TEM(fecho_q, u)){
+                    destino_simbolo |= in -> delta[u][s];
+                }
+            }
+
+            // Aplica fecho lambda sobre os destinos encontrados
+            res.delta[q][s] = fecho_lambda(in, destino_simbolo);
+
+        }
+        // Zera as transicoes lambda para este estado
+        res.delta[q][LAMBDA] = CONJ_VAZIO;
+    }
+    
+    *out = res;
+    return 0;
+
+
+ }
 int  afn_para_afd(const Automato *in, Automato *out) { (void)in; (void)out; return -1; }
