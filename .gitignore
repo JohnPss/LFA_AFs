@@ -3,3 +3,18 @@ bin/
 *.dSYM/
 a.out
 saida/
+
+# LaTeX (arquivos gerados na compilacao)
+
+*.tex
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.pdf
+texput.log

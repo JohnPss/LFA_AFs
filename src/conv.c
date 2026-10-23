@@ -25,191 +25,121 @@ int multi_ini_para_afnlambda(const Automato *in, Automato *out) {
     return 0;
 }
 
-Conj fecho_lambda(const Automato *a, Conj s){
-    /* Calula todos os estados alcançaveis por lambda a partir do cojunto s
-    usando apenas transiçoes lambda 
-    */
-    Conj fecho = s;
-    int pilha[MAX_EST];
-    int topo = 0;
-
-    /* Coloca na pilha todos os estados que ja estão em s
-    */
-    for (int q = 0; q<a ->n_est; q++ ){
-        if (CONJ_TEM(s,q)){
-            pilha[topo++] = q;
-        }
+/* Uniao das transicoes delta[u][s] para todos os estados u em S. */
+static Conj le_simbolo(const Automato *a, Conj s_conj, int s) {
+    Conj dest = CONJ_VAZIO;
+    for (int u = 0; u < a->n_est; u++) {
+        if (CONJ_TEM(s_conj, u)) dest |= a->delta[u][s];
     }
-    // Enquanto tiver estados para serem explorados na pilha
-    while (topo >0){
-        int u = pilha[--topo]; // retira o ultimo estado adicionado na pilha
-        Conj destinos = a->delta[u][LAMBDA]; // Consulta os estinos alcançaveis por lambda a partir de u
-        
-        // Itera sobre cada possível estado do  v
-        for (int v = 0; v < a->n_est; v++ ){
-            // se v nao estiver em fecho e for um destino alcançavel por lambda 
-            if(CONJ_TEM(destinos, v)&& !CONJ_TEM(fecho, v)){
-                fecho |= CONJ_UNITARIO(v); // adiciona v em fecho
-                pilha[topo++] = v; // adiciona v na pilha para ser explorado
-            }
-            
-        }
-
-    }
-    // Retorna o fecho por lambda de s
-    return fecho; 
-    
+    return dest;
 }
 
-/* Funcao que converte um AFN-lambda em um AFN, removendo as transicoes lambda */
-int  afnlambda_para_afn(const Automato *in, Automato *out) {
-    /* delta(q,a) - fecho(delta(fecho(q),a))
-    q vira final se o seu fecho contem algum estado final original
-    depois zera a coluna delta 
-    */
+/* Calcula todos os estados alcancaveis por lambda a partir do conjunto s. */
+Conj fecho_lambda(const Automato *a, Conj s) {
+    Conj fecho = s;
+    int pilha[MAX_EST], topo = 0;
+    for (int q = 0; q < a->n_est; q++) {
+        if (CONJ_TEM(s, q)) pilha[topo++] = q;
+    }
+    while (topo > 0) {
+        int u = pilha[--topo];
+        Conj destinos = a->delta[u][LAMBDA];
+        for (int v = 0; v < a->n_est; v++) {
+            if (CONJ_TEM(destinos, v) && !CONJ_TEM(fecho, v)) {
+                fecho |= CONJ_UNITARIO(v);
+                pilha[topo++] = v;
+            }
+        }
+    }
+    return fecho;
+}
 
-    if(!in || !out) return -1;
-
-    // Variavel auxiliar para caso in e out apontem para o mesmo automato
+/* Converte AFN-lambda em AFN equivalente sem transicoes lambda. */
+int afnlambda_para_afn(const Automato *in, Automato *out) {
+    if (!in || !out) return -1;
     Automato res;
     auto_copia(in, &res);
-
-    // Recalcula estados finais, e q vira final se o seu fecho contem algum estado final original
     res.fin = CONJ_VAZIO;
-    for (int q = 0; q< in->n_est; q++){
+    for (int q = 0; q < in->n_est; q++) {
         Conj fecho_q = fecho_lambda(in, CONJ_UNITARIO(q));
-        if ((fecho_q & in->fin) != CONJ_VAZIO){
-            res.fin |= CONJ_UNITARIO(q);
+        if ((fecho_q & in->fin) != CONJ_VAZIO) res.fin |= CONJ_UNITARIO(q);
+        for (int s = 0; s < in->n_sim; s++) {
+            res.delta[q][s] = fecho_lambda(in, le_simbolo(in, fecho_q, s));
         }
-    }   
-
-    // Recalcula transições para estado q e estado s
-    for (int q=0; q< in->n_est;q++){
-        Conj fecho_q = fecho_lambda(in, CONJ_UNITARIO(q));
-        
-        for (int s= 0; s< in->n_sim;s++){
-            Conj destino_simbolo = CONJ_VAZIO;
-
-            // Verifica e enontra todos os destinos lendo s a partir do fecho de q
-            for (int u =0; u < in->n_est; u++){
-                if(CONJ_TEM(fecho_q, u)){
-                    destino_simbolo |= in -> delta[u][s];
-                }
-            }
-
-            // Aplica fecho lambda sobre os destinos encontrados
-            res.delta[q][s] = fecho_lambda(in, destino_simbolo);
-
-        }
-        // Zera as transicoes lambda para este estado
         res.delta[q][LAMBDA] = CONJ_VAZIO;
     }
-    
     *out = res;
     return 0;
+}
 
-
- }
-
-static int busca_subconjuntos(const Conj subconjuntos[], int n, Conj target){
-    for ( int i = 0; i< n ; i++){
-        if(subconjuntos[i]== target) {
-            return i;
-        }
+/* Retorna o indice de target em subconjuntos, ou -1 se nao encontrado. */
+static int busca_subconjuntos(const Conj subconjuntos[], int n, Conj target) {
+    for (int i = 0; i < n; i++) {
+        if (subconjuntos[i] == target) return i;
     }
     return -1;
 }
 
-
-
-static void formata_nome_subconjuntos(const Automato *automato, Conj estados_ativos,
-    char *nome_saida, size_t capacidade_saida ){
-    if(estados_ativos== CONJ_VAZIO){
-        snprintf(nome_saida, capacidade_saida, "\xE2\x88\x85");
-        // o caractere UTF-8 "∅" (\xE2\x88\x85
+/* Nome do estado do AFD: "{q0,q1}", ou "∅" se vazio. Se nao couber em TAM_NOME,
+ * usa "S<i>": nunca repete, porque os outros nomes comecam com '{' ou sao "∅". */
+static void nome_subconjunto(const Automato *a, Conj c, int i, char nome[TAM_NOME]) {
+    char buf[MAX_EST * TAM_NOME + 3] = "{";
+    if (c == CONJ_VAZIO) {
+        snprintf(nome, TAM_NOME, "\xE2\x88\x85");
         return;
     }
-    
-
-    nome_saida[0]='{';
-    nome_saida[1]='\0';
-    int primeiro_elemento = 1;
-
-    for (int estado = 0; estado < automato->n_est; estado++){
-        if(!CONJ_TEM(estados_ativos, estado)){
-            continue;
+    for (int q = 0; q < a->n_est; q++) {
+        if (CONJ_TEM(c, q)) {
+            if (buf[1]) strcat(buf, ",");
+            strcat(buf, a->nome[q]);
         }
-        if (!primeiro_elemento){
-            strncat(nome_saida,",", capacidade_saida - strlen(nome_saida)-1);
-        }
-        strncat(nome_saida, automato->nome[estado], capacidade_saida - strlen(nome_saida)-1);
-        primeiro_elemento = 0;
     }
-    strncat(nome_saida, "}", capacidade_saida - strlen(nome_saida)-1);
+    strcat(buf, "}");
+    if (strlen(buf) < TAM_NOME) strcpy(nome, buf);
+    else snprintf(nome, TAM_NOME, "S%d", i);
 }
 
+/* Cadastra um novo subconjunto no AFD. Retorna o indice ou -1 se estouro. */
+static int cadastra_subconjunto(const Automato *in, Automato *res,
+                                Conj subconj[], int *total, Conj dest) {
+    if (*total >= MAX_EST) {
+        fprintf(stderr, "item 3: o AFD passaria de %d estados\n", MAX_EST);
+        return -1;
+    }
+    int idx = (*total)++;
+    subconj[idx] = dest;
+    nome_subconjunto(in, dest, idx, res->nome[idx]);
+    res->n_est = *total;
+    if ((dest & in->fin) != CONJ_VAZIO) res->fin |= CONJ_UNITARIO(idx);
+    return idx;
+}
 
-
+/* Converte AFN em AFD equivalente pelo metodo da construcao de subconjuntos. */
 int afn_para_afd(const Automato *entrada, Automato *saida) {
-    // Verificando se os ponteiros sao validos
     if (!entrada || !saida) return -1;
-    
-    // Variavel local, para evitar sobreposiçao de dados
-    Automato resultado;
-    auto_zera(&resultado); // zerando resultados
-    resultado.n_sim = entrada->n_sim; // Numero de simbolos
-    memcpy(resultado.alfa, entrada->alfa, entrada->n_sim); // copiando alfabeto
-    
-    // Vetor para associar cada subconjunto de estados do AFN com um unico estado do AFD
-    Conj subconjuntos[MAX_EST];
-    int total_subconjuntos = 0;
-    // Estado inicial do AFD
-    Conj fecho_inicial = fecho_lambda(entrada, entrada->ini); // Fecho por lambda do estado inicial do AFN
-    subconjuntos[0] = fecho_inicial;
-    formata_nome_subconjuntos(entrada, fecho_inicial, resultado.nome[0], TAM_NOME);
-    resultado.ini = CONJ_UNITARIO(0);
-    resultado.n_est = 1;
-    total_subconjuntos = 1;
-    // Verificando um estado final
-    // Um estado AFD é final, se qualquer um dos estados do AFN contidos nele for final
-    /* A interseção de conjuntos em operações de bit mask são feitadas usando operadro AND.
-    Se a intersecção for diferente de vazio então siggnifica que existe pelo menos um estado final
-    */ 
-    if ((fecho_inicial & entrada->fin) != CONJ_VAZIO) {
-        resultado.fin |= CONJ_UNITARIO(0);
-    }
-    // Usando BFS para garatir que todos os estados descobertos 
-    // sejam explorados até que o automato fique completo
-    int atual = 0;
-    while (atual < total_subconjuntos) {
-        Conj grupo_atual = subconjuntos[atual];
+    Automato res;
+    auto_zera(&res);
+    res.n_sim = entrada->n_sim;
+    memcpy(res.alfa, entrada->alfa, entrada->n_sim);
+
+    Conj subconj[MAX_EST];
+    int total = 0;
+    int i0 = cadastra_subconjunto(entrada, &res, subconj, &total,
+                                  fecho_lambda(entrada, entrada->ini));
+    if (i0 < 0) return -1;
+    res.ini = CONJ_UNITARIO(i0);
+
+    for (int atual = 0; atual < total; atual++) {
         for (int s = 0; s < entrada->n_sim; s++) {
-            Conj destinos = CONJ_VAZIO;
-            for (int u = 0; u < entrada->n_est; u++) {
-                if (CONJ_TEM(grupo_atual, u)) {
-                    destinos |= entrada->delta[u][s];
-                }
+            Conj dest = fecho_lambda(entrada, le_simbolo(entrada, subconj[atual], s));
+            int idx = busca_subconjuntos(subconj, total, dest);
+            if (idx == -1) {
+                idx = cadastra_subconjunto(entrada, &res, subconj, &total, dest);
+                if (idx < 0) return -1;
             }
-            destinos = fecho_lambda(entrada, destinos);
-            int idx_destino = busca_subconjuntos(subconjuntos, total_subconjuntos, destinos);
-            
-            // Cadastra novo estado apenas se ainda nao foi descoberto
-            if (idx_destino == -1) {
-                if (total_subconjuntos >= MAX_EST) return -1;
-                idx_destino = total_subconjuntos;
-                subconjuntos[idx_destino] = destinos;
-                formata_nome_subconjuntos(entrada, destinos, resultado.nome[idx_destino], TAM_NOME);
-                total_subconjuntos++;
-                resultado.n_est = total_subconjuntos;
-                if ((destinos & entrada->fin) != CONJ_VAZIO) {
-                    resultado.fin |= CONJ_UNITARIO(idx_destino);
-                }
-            }
-            resultado.delta[atual][s] = CONJ_UNITARIO(idx_destino);
+            res.delta[atual][s] = CONJ_UNITARIO(idx);
         }
-        atual++; // Avanca para o proximo estado da fila BFS
     }
-    *saida = resultado;
+    *saida = res;
     return 0;
 }
-
