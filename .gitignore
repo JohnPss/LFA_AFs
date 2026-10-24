@@ -4,9 +4,7 @@ bin/
 a.out
 saida/
 
-# LaTeX (arquivos gerados na compilacao)
-
-*.tex
+# LaTeX (arquivos gerados na compilacao; o .tex e o .pdf do relatorio sao versionados)
 *.aux
 *.log
 *.out
@@ -16,5 +14,4 @@ saida/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
-*.pdf
 texput.log
