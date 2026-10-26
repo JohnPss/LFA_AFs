@@ -59,7 +59,9 @@ void auto_adiciona_transicao(Automato *a, int q, int s, int dest) {
     a->delta[q][s] |= CONJ_UNITARIO(dest);
 }
 
-/* Gera um nome que ainda nao existe: "base", depois "base_", "base__"... */
+/* Gera um nome que ainda nao existe: "base", depois "base_", "base__"...
+ * Se chegar ao limite de TAM_NOME, troca os 2 ultimos caracteres por 00, 01, ..., 99:
+ * sao 100 nomes diferentes e ha no maximo MAX_EST estados, entao algum esta livre. */
 void auto_nome_unico(const Automato *a, const char *base, char nome[TAM_NOME]) {
     size_t n;
     snprintf(nome, TAM_NOME, "%s", base);
@@ -68,6 +70,8 @@ void auto_nome_unico(const Automato *a, const char *base, char nome[TAM_NOME]) {
         nome[n++] = '_';
         nome[n] = '\0';
     }
+    for (int k = 0; k < 100 && auto_indice_estado(a, nome) >= 0; k++)
+        snprintf(nome + TAM_NOME - 3, 3, "%02d", k);
 }
 
 /* ---------- consulta ---------- */
