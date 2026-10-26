@@ -11,6 +11,11 @@ for fonte in tests/test_*.c; do
     "$t" || falhou=1
 done
 
+# Testes que rodam o programa inteiro (ex.: o menu pelo stdin).
+for script in tests/test_*.sh; do
+    sh "$script" || falhou=1
+done
+
 if [ "$falhou" -ne 0 ]; then
     echo "testes: FALHARAM"
     exit 1
