@@ -45,6 +45,24 @@ Regras (qualquer violação mostra `arquivo:linha: mensagem` e o arquivo é recu
 
 Para conferir um arquivo: `bin/lfa --mostra exemplos/afn_exemplo.txt`.
 
+## Usar (menu)
+`bin/lfa` abre o menu. Ele guarda uma **lista de autômatos**: os carregados (opção 1) e os gerados pelas operações. Cada operação pede o índice do autômato na lista, ou de A e B nas operações 6–8. O resultado entra no fim da lista, a tabela é impressa e o menu oferece exportar.
+```
+ 1) Carregar automato (.txt)        6) Uniao          (AFD-2)
+ 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
+ 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
+ 4) AFN -> AFD                      9) Complemento    (AFD-1)
+ 5) Minimizar AFD                   T) Testar palavras
+ E) Exportar (.txt, .dot, .jff)     M) Mostrar automato
+ L) Listar automatos                0) Sair
+```
+- A listagem mostra o tipo de cada autômato e de onde ele veio, por exemplo `[3] AFD completo  5 estados  afn_para_afd([2])`.
+- Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
+- Ao exportar, o formato sai do final do nome: `.txt` (reabre no programa), `.dot` (Graphviz) ou `.jff` (JFLAP).
+- Entrada inválida só gera um aviso. Ctrl-D encerra.
+
+Exemplo sem digitar nada: `printf '1\nexemplos/afn_exemplo.txt\n4\n0\nn\n0\n' | bin/lfa`.
+
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.
 - Sem `malloc`: vetores de tamanho fixo (`MAX_EST = 64`, `MAX_SIM = 16`).
