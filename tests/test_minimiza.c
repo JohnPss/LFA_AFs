@@ -1,6 +1,7 @@
-/* Testes de src/minimiza.c (issue #11: afd_completa e afd_remove_inalcancaveis). */
+/* Testes de src/minimiza.c (issues #11 e #13: afd_completa, afd_remove_inalcancaveis, afd_complemento). */
 #include <string.h>
 #include "teste.h"
+#include "io.h"
 #include "minimiza.h"
 
 #define TAM_MAX 8   /* compara todas as palavras de tamanho 0..8 */
@@ -34,6 +35,26 @@ static int mesma_linguagem(const Automato *x, const Automato *y, char *w, int po
 static int equivalentes(const Automato *x, const Automato *y) {
     char w[TAM_MAX + 1];
     return mesma_linguagem(x, y, w, 0);
+}
+
+/* w pertence a comp se e somente se w nao pertence a orig, para todo |w| <= TAM_MAX. */
+static int linguagem_complementar(const Automato *orig, const Automato *comp, char *w, int pos) {
+    w[pos] = '\0';
+    if (aceita_afd_ref(comp, w) != !aceita_afd_ref(orig, w)) {
+        printf("  complemento falhou na palavra \"%s\"\n", w);
+        return 0;
+    }
+    if (pos == TAM_MAX) return 1;
+    for (int s = 0; s < orig->n_sim; s++) {
+        w[pos] = orig->alfa[s];
+        if (!linguagem_complementar(orig, comp, w, pos + 1)) return 0;
+    }
+    return 1;
+}
+
+static int eh_complemento(const Automato *orig, const Automato *comp) {
+    char w[TAM_MAX + 1];
+    return linguagem_complementar(orig, comp, w, 0);
 }
 
 /* AFD ja completo deve sair inalterado (mesmos estados, finais e transicoes). */
@@ -121,10 +142,64 @@ static void testa_remove_inalcancaveis(void) {
     CHECA(out2.n_est == out.n_est && memcmp(out2.delta, out.delta, sizeof out.delta) == 0);
 }
 
+/* Complemento de AFD incompleto (morto implicito vira final) e duplo complemento. */
+static void testa_complemento_incompleto_e_duplo(void) {
+    Automato in, comp, comp2;
+    CHECA(auto_le("exemplos/complemento_incompleto.txt", &in) == 0);
+    CHECA(!auto_e_completo(&in));
+    CHECA(afd_complemento(&in, &comp) == 0);
+    CHECA(auto_e_afd(&comp) && auto_e_completo(&comp));
+    CHECA(comp.n_est == 4 && strcmp(comp.nome[3], "morto") == 0);
+    CHECA(CONJ_TEM(comp.fin, 3) && !CONJ_TEM(comp.fin, 2));
+    CHECA(eh_complemento(&in, &comp));
+    CHECA(afd_complemento(&comp, &comp2) == 0);
+    CHECA(equivalentes(&in, &comp2));
+}
+
+/* AFD que aceita nada -> complemento aceita tudo (incluindo vazia) e vice-versa. */
+static void testa_complemento_tudo_e_nada(void) {
+    Automato nada, tudo, nada2;
+    auto_zera(&nada);
+    auto_adiciona_simbolo(&nada, 'a');
+    auto_adiciona_simbolo(&nada, 'b');
+    auto_adiciona_estado(&nada, "q0");
+    nada.ini = CONJ_UNITARIO(0);
+    nada.fin = CONJ_VAZIO;                      /* aceita nada */
+    CHECA(afd_complemento(&nada, &tudo) == 0);
+    CHECA(aceita_afd_ref(&tudo, ""));           /* aceita palavra vazia */
+    CHECA(eh_complemento(&nada, &tudo));
+    CHECA(afd_complemento(&tudo, &nada2) == 0); /* tudo -> complemento aceita nada */
+    CHECA(nada2.fin == CONJ_VAZIO);
+    CHECA(eh_complemento(&tudo, &nada2));
+}
+
+/* AFD com 64 estados: incompleto retorna erro; completo inverte mascara de 64 bits sem UB. */
+static void testa_complemento_64_estados(void) {
+    Automato in, comp;
+    char nome[TAM_NOME];
+    auto_zera(&in);
+    auto_adiciona_simbolo(&in, 'a');
+    for (int i = 0; i < MAX_EST; i++) {
+        sprintf(nome, "q%d", i);
+        auto_adiciona_estado(&in, nome);
+    }
+    in.ini = CONJ_UNITARIO(0);
+    in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(63);
+    fprintf(stderr, "(o erro abaixo de 64 estados incompleto e esperado)\n");
+    CHECA(afd_complemento(&in, &comp) != 0);
+    for (int i = 0; i < MAX_EST; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % MAX_EST);
+    CHECA(afd_complemento(&in, &comp) == 0);
+    CHECA(comp.fin == ~(CONJ_UNITARIO(0) | CONJ_UNITARIO(63)));
+    CHECA(eh_complemento(&in, &comp));
+}
+
 int main(void) {
     testa_ja_completo();
     testa_sem_transicoes_e_colisao();
     testa_erros_completa_e_inalcancaveis();
     testa_remove_inalcancaveis();
+    testa_complemento_incompleto_e_duplo();
+    testa_complemento_tudo_e_nada();
+    testa_complemento_64_estados();
     return FIM_TESTES();
 }
