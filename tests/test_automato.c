@@ -108,10 +108,28 @@ static void testa_predicados(void) {
     CHECA(!auto_e_afd(&a));
 }
 
+/* Nome no limite de 31 caracteres: "morto", "morto_", ... ate "morto" + 26 '_' ja existem. */
+static void testa_nome_unico_no_limite(void) {
+    Automato a;
+    char nome[TAM_NOME], base[TAM_NOME] = "morto";
+    auto_zera(&a);
+    for (int i = 0; i < 27; i++) {
+        auto_adiciona_estado(&a, base);
+        if (i < 26) strcat(base, "_");
+    }
+    auto_nome_unico(&a, "morto", nome);
+    CHECA(auto_indice_estado(&a, nome) < 0);
+    CHECA(strlen(nome) == TAM_NOME - 1 && strcmp(nome + TAM_NOME - 3, "00") == 0);
+    auto_adiciona_estado(&a, nome);                    /* "..._00" ocupado -> "..._01" */
+    auto_nome_unico(&a, "morto", nome);
+    CHECA(auto_indice_estado(&a, nome) < 0 && strcmp(nome + TAM_NOME - 3, "01") == 0);
+}
+
 int main(void) {
     testa_conjuntos();
     testa_construcao();
     testa_limites();
     testa_predicados();
+    testa_nome_unico_no_limite();
     return FIM_TESTES();
 }
