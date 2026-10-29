@@ -16,14 +16,14 @@ command -v timeout > /dev/null && T="timeout 10"   # laco infinito no parser con
 
 rm -rf "$DIR"; mkdir -p "$DIR"
 
-# Carrega o arquivo $1 e confere que nao crashou nem acionou sanitizer.
+# Carrega o arquivo $1 e confere que nao crashou nem acionou sanitizer/valgrind.
 roda() {
     total=$((total + 1))
-    $T "$LFA" --mostra "$1" > "$SAIDA" 2>&1
+    $T $RUNNER "$LFA" --mostra "$1" > "$SAIDA" 2>&1
     rc=$?
-    if [ "$rc" -gt 1 ] || grep -q -e "Sanitizer" -e "runtime error" "$SAIDA"; then
+    if [ "$rc" -gt 1 ] || grep -q -e "Sanitizer" -e "runtime error" -e "ERROR SUMMARY: [^0]" -e "uninitialised" "$SAIDA"; then
         echo "  FALHOU tests/fuzz_parser.sh: $1 (exit $rc)"
-        head -n 8 "$SAIDA"
+        head -n 20 "$SAIDA"
         falhou=1
     fi
 }
@@ -68,10 +68,18 @@ done
   echo "transicoes:"; echo "s0 a $(lista 64 s) $(lista 64 s)"; } > "$DIR/destinos_repetidos.txt"
 
 # 4) para cada exemplo: truncado, linhas embaralhadas/duplicadas, cabecalhos fora de ordem, bytes trocados
-for ex in exemplos/*.txt tests/casos/*/*.txt; do
+# Com N < 20 (amostra rapida, ex.: valgrind), usa 2 exemplos e 2 cortes para nao multiplicar por 400.
+if [ "$N" -lt 20 ]; then
+    EXEMPLOS="exemplos/afn_exemplo.txt exemplos/multi_inicial.txt"
+    CORTES="1 13"
+else
+    EXEMPLOS="exemplos/*.txt tests/casos/*/*.txt"
+    CORTES="1 2 3 5 8 13 21 34 55 89"
+fi
+for ex in $EXEMPLOS; do
     b=$(echo "$ex" | tr '/' '_')
     tam=$(wc -c < "$ex")
-    for k in 1 2 3 5 8 13 21 34 55 89; do
+    for k in $CORTES; do
         [ "$k" -lt "$tam" ] && head -c "$k" "$ex" > "$DIR/trunc_${k}_$b"
     done
     head -c $((tam / 2)) "$ex" > "$DIR/meio_$b"
