@@ -26,6 +26,7 @@ typedef int (*Binaria)(const Automato *a, const Automato *b, Automato *out);
 /* static: 32 automatos de ~11 KB ficam fora da pilha */
 static Automato lista[MAX_LISTA];
 static char origem[MAX_LISTA][TAM_ENTRADA];     /* arquivo ou operacao que gerou */
+static PalavrasTeste testes[MAX_LISTA];         /* palavras-teste de cada automato */
 static int n_lista = 0;
 
 /* ---------- leitura do teclado ---------- */
@@ -78,6 +79,8 @@ static int adiciona(const Automato *a, const char *de) {
     int i = n_lista++;
     lista[i] = *a;
     snprintf(origem[i], TAM_ENTRADA, "%s", de);
+    testes[i].n_aceitas = 0;
+    testes[i].n_rejeitadas = 0;
     printf("\n[%d] %s - %s\n", i, tipo(a), origem[i]);
     auto_imprime(a);
     return i;
@@ -117,19 +120,21 @@ static int exige_afd(int i) {
 
 /* ---------- opcoes do menu ---------- */
 
-/* Salva lista[i]; o formato sai do final do nome: .txt, .dot (Graphviz) ou .jff (JFLAP). */
+/* Salva lista[i]; o formato sai da extensao: .json, .txt, .dot ou .jff. */
 static void exporta(int i) {
     char arq[TAM_ENTRADA];
     const char *ext;
     int r;
-    if (!le_linha("Arquivo de saida (.txt, .dot ou .jff): ", arq, sizeof arq) || !arq[0]) return;
+    if (!le_linha("Arquivo de saida (.json, .txt, .dot ou .jff): ", arq, sizeof arq) || !arq[0]) return;
     ext = strrchr(arq, '.');
     if (!ext) ext = "";
     if (strcmp(ext, ".txt") == 0) r = auto_salva_txt(&lista[i], arq);
     else if (strcmp(ext, ".dot") == 0) r = auto_salva_dot(&lista[i], arq);
     else if (strcmp(ext, ".jff") == 0) r = auto_salva_jff(&lista[i], arq);
+    else if (strcmp(ext, ".json") == 0)
+        r = auto_salva_json_com_testes(&lista[i], arq, origem[i], &testes[i]);
     else {
-        puts("Use um nome terminado em .txt, .dot ou .jff.");
+        puts("Use um nome terminado em .json, .txt, .dot ou .jff.");
         return;
     }
     if (r == 0) printf("Salvo em %s\n", arq);
@@ -141,12 +146,21 @@ static void resultado(const Automato *r, const char *de) {
     if (pergunta_sim("Exportar este automato? (s/n): ")) exporta(i);
 }
 
-/* Opcao 1: le um .txt (formato no README) e poe na lista. */
+/* Opcao 1: le .json (com multiplos) ou .txt e adiciona a lista. */
 static void op_carregar(void) {
     char arq[TAM_ENTRADA];
-    Automato a;
-    if (lista_cheia() || !le_linha("Arquivo .txt: ", arq, sizeof arq) || !arq[0]) return;
-    if (auto_le(arq, &a) == 0) adiciona(&a, arq);  /* se falhar, auto_le ja disse onde */
+    Automato autos[MAX_LISTA];
+    char nomes[MAX_LISTA][TAM_AUTO_NOME];
+    PalavrasTeste pt[MAX_LISTA];
+    int n_lidos = 0;
+    if (lista_cheia() || !le_linha("Arquivo (.json ou .txt): ", arq, sizeof arq) || !arq[0]) return;
+    int max_livres = MAX_LISTA - n_lista;
+    if (auto_le_arquivo(arq, autos, nomes, pt, max_livres, &n_lidos) == 0) {
+        for (int k = 0; k < n_lidos; k++) {
+            int i = adiciona(&autos[k], nomes[k]);
+            testes[i] = pt[k];
+        }
+    }
 }
 
 /* Opcoes 2, 3, 4, 5 e 9: um automato de entrada, um de saida. */
@@ -179,16 +193,18 @@ static void op_binaria(const char *nome, Binaria f) {
     resultado(&r, de);
 }
 
-/* Opcao T: testa palavras pelo terminal ou por um arquivo (uma palavra por linha). */
+/* Opcao T: testa palavras pelo terminal, por arquivo ou lote automatico. */
 static void op_testar(void) {
     char buf[TAM_ENTRADA];
     int i;
     if (!lista_pronta() || (i = escolhe("")) < 0) return;
-    if (!le_linha("Pelo terminal ou por arquivo? (t/a): ", buf, sizeof buf)) return;
+    if (!le_linha("Pelo terminal, arquivo ou palavras-teste? (t/a/p): ", buf, sizeof buf)) return;
     if (tolower((unsigned char)buf[0]) == 't') testa_terminal(&lista[i]);
     else if (tolower((unsigned char)buf[0]) == 'a') {
         if (le_linha("Arquivo de palavras: ", buf, sizeof buf)) testa_arquivo(&lista[i], buf);
-    } else puts("Responda t ou a.");
+    } else if (tolower((unsigned char)buf[0]) == 'p') {
+        testa_palavras_automato(&lista[i], &testes[i]);
+    } else puts("Responda t, a ou p.");
 }
 
 /* Opcao E: exporta um automato da lista. */
@@ -205,15 +221,23 @@ static void op_mostrar(void) {
     auto_imprime(&lista[i]);
 }
 
+/* Opcao P: executa os testes automaticos das palavras cadastradas. */
+static void op_palavras_teste(void) {
+    int i;
+    if (lista_pronta() && (i = escolhe("")) >= 0)
+        testa_palavras_automato(&lista[i], &testes[i]);
+}
+
 static void menu_imprime(void) {
     puts("\n========================= LFA_AFs =========================");
-    puts(" 1) Carregar automato (.txt)        6) Uniao          (AFD-2)");
+    puts(" 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)");
     puts(" 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)");
     puts(" 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)");
     puts(" 4) AFN -> AFD                      9) Complemento    (AFD-1)");
     puts(" 5) Minimizar AFD                   T) Testar palavras");
-    puts(" E) Exportar (.txt, .dot, .jff)     M) Mostrar automato");
-    puts(" L) Listar automatos                0) Sair");
+    puts(" E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)");
+    puts(" M) Mostrar automato                L) Listar automatos");
+    puts(" 0) Sair");
 }
 
 /* Opcao digitada: 1 caractere (espacos em volta sao ignorados), em maiuscula; 0 se nao for isso. */
@@ -238,6 +262,7 @@ static int executa(int op) {
     case 'T': op_testar(); break;
     case 'E': op_exportar(); break;
     case 'M': op_mostrar(); break;
+    case 'P': op_palavras_teste(); break;
     case 'L': (void)lista_pronta(); break;
     default: return 0;
     }
@@ -256,11 +281,16 @@ static void menu(void) {
     }
 }
 
-/* Le e imprime um automato; retorna 0 se o arquivo e valido. */
+/* Le e imprime os automatos do arquivo; retorna 0 se valido. */
 static int mostra(const char *arq) {
-    Automato a;
-    if (auto_le(arq, &a) != 0) return 1;
-    auto_imprime(&a);
+    Automato autos[MAX_LISTA];
+    char nomes[MAX_LISTA][TAM_AUTO_NOME];
+    int n = 0;
+    if (auto_le_arquivo(arq, autos, nomes, NULL, MAX_LISTA, &n) != 0) return 1;
+    for (int i = 0; i < n; i++) {
+        if (n > 1) printf("\n=== %s ===\n", nomes[i]);
+        auto_imprime(&autos[i]);
+    }
     return 0;
 }
 

@@ -1,0 +1,34 @@
+{
+  "afn_exemplo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q2"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "a"],
+      ["q0", "q0", "b"],
+      ["q1", "q2", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["ab", "aab", "bab"],
+      "rejeitadas": ["", "a", "b", "ba"]
+    }
+  },
+  "afd_par_a": {
+    "alfabeto": ["a", "b"],
+    "estados": ["par", "impar"],
+    "estados-iniciais": ["par"],
+    "estados-finais": ["par"],
+    "transicoes": [
+      ["par", "impar", "a"],
+      ["par", "par", "b"],
+      ["impar", "par", "a"],
+      ["impar", "impar", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "b", "aa", "aba", "aab"],
+      "rejeitadas": ["a", "ab", "ba", "aaa"]
+    }
+  }
+}

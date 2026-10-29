@@ -1,0 +1,9 @@
+{
+  "inv": {
+    "alfabeto": ["ab"],
+    "estados": ["q0"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q0"],
+    "transicoes": []
+  }
+}
