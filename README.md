@@ -62,15 +62,17 @@ O formato padrão de entrada do programa, definido conforme especificação do p
 ```
 
 ### Regras do formato JSON
-- **Múltiplos autômatos por arquivo:** cada chave no objeto raiz representa um autômato independente (`"automato1"`, `"automato2"`, etc.). Ao carregar, todos os autômatos do arquivo entram na lista do programa.
+- **Múltiplos autômatos por arquivo:** cada chave no objeto raiz representa um autômato independente (`"automato1"`, `"automato2"`, etc., com até 63 caracteres). Ao carregar no menu, todos os autômatos do arquivo entram na lista do programa (`auto_le` lê o primeiro autômato do arquivo após validar o JSON inteiro).
 - **Transições com símbolo por último:** cada transição é definida como `[origem, DESTINO, simbolo]` (com o símbolo obrigatoriamente por último). Exemplo: `["Q0","Q1","a"]`.
 - **Transição lambda (λ):** representada pelo caractere `'&'`. Exemplo: `["Q1","Q2","&"]`.
-- **Símbolos:** cada símbolo do alfabeto deve possuir exatamente 1 caractere (máximo 16 símbolos).
+- **Símbolos:** cada símbolo do alfabeto deve possuir exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 16 símbolos).
 - **Múltiplos estados iniciais:** a chave `"estados-iniciais"` aceita um ou mais estados (item 1 do trabalho).
 - **Ordem das chaves:** a ordem das chaves dentro do objeto de cada autômato não importa.
+- **Chaves duplicadas:** nomes de autômatos repetidos na raiz, chaves repetidas no autômato (`alfabeto`, `estados`, `estados-iniciais`, `estados-finais`, `transicoes`, `palavras-teste`) ou em `palavras-teste` (`aceitas`, `rejeitadas`) geram erro com linha.
 - **Notação de conjuntos:** no quadro do professor os conjuntos foram grafados com `{ }`. O parser aceita tanto listas JSON padrão com `[ ]` quanto `{ }` contendo apenas strings.
-- **Palavras-teste (opcional):** o bloco `"palavras-teste"` fica dentro de cada autômato e é opcional. Se presente, contém as listas `"aceitas"` e `"rejeitadas"`, testadas no módulo de simulação.
-- **Validação:** estados e símbolos referenciados devem estar declarados; máximo de 64 estados e 16 símbolos por autômato.
+- **Palavras-teste (opcional):** o bloco `"palavras-teste"` fica dentro de cada autômato e é opcional. Se presente, contém as listas `"aceitas"` e `"rejeitadas"` (até 64 palavras por lista, cada uma com até 127 caracteres; exceder esses limites gera erro com linha).
+- **Validação e limites sem truncamento:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 64 estados) e tokens JSON até 511 caracteres; nomes longos na declaração ou nas transições geram erro com número da linha em vez de truncar.
+- **Escape na exportação:** `auto_salva_json` e `auto_salva_json_com_testes` escapam `"` e `\` (além de `\n`, `\r`, `\t`) em nomes de estados, símbolos e palavras-teste, preservando o round-trip.
 
 ### Formato `.txt` (legado)
 
@@ -94,26 +96,28 @@ Regras do formato legado (qualquer violação mostra `arquivo:linha: mensagem` e
 - Transições no formato `origem simbolo destino1 [destino2 ...]`.
 - Transição repetida é aceita (não muda nada); finais de linha do Windows (CRLF) são aceitos.
 
-Para conferir um arquivo: `bin/lfa --mostra exemplos/exemplo.json` (ou `.txt` legado).
+Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/lfa --mostra exemplos/varios_automatos.json` ou `bin/lfa --mostra exemplos/conjuntos_chaves.json` (ou `.txt` legado, como `exemplos/afn_exemplo.txt`).
 
 ## Usar (menu)
 `bin/lfa` abre o menu. Ele guarda uma **lista de autômatos**: os carregados (a opção 1 carrega todos os autômatos presentes no arquivo) e os gerados pelas operações. Cada operação pede o índice do autômato na lista, ou de A e B nas operações 6–8. O resultado entra no fim da lista, a tabela é impressa e o menu oferece exportar.
 ```
- 1) Carregar automatos (.json/.txt) 6) Uniao          (AFD-2)
+ 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)
  2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
  3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
  4) AFN -> AFD                      9) Complemento    (AFD-1)
  5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json, .txt, .dot, .jff) M) Mostrar automato
- L) Listar automatos                0) Sair
+ E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)
+ M) Mostrar automato                L) Listar automatos
+ 0) Sair
 ```
 - A listagem mostra o tipo de cada autômato e de onde ele veio, por exemplo `[3] AFD completo  5 estados  afn_para_afd([2])`.
 - Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
 - Ao carregar um arquivo JSON (opção 1), **todos os autômatos contidos no arquivo** são inseridos na lista de uma só vez.
+- A opção `P` (ou a subopção `p` dentro de `T) Testar palavras`, que oferece `(t/a/p)` para terminal, arquivo ou palavras-teste) executa automaticamente as palavras-teste (`aceitas` e `rejeitadas`) associadas ao autômato, mostrando esperado vs obtido.
 - Ao exportar, o formato sai da extensão do arquivo de saída: `.json` (formato principal, reimportável), `.txt` (legado, reimportável), `.dot` (Graphviz) ou `.jff` (JFLAP).
 - Entrada inválida só gera um aviso. Ctrl-D encerra.
 
-Exemplo sem digitar nada: `printf '1\nexemplos/exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.
+Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.
 
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.

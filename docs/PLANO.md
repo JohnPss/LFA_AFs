@@ -83,15 +83,15 @@ O formato oficial de entrada definido pelo professor no quadro (ver `docs/enunci
 ```
 
 **Regras do formato JSON:**
-- **Múltiplos autômatos por arquivo:** o objeto raiz contém um ou mais autômatos indexados por chave (ex.: `"automato1"`, `"automato2"`). Ao carregar, todos entram na lista do menu.
+- **Múltiplos autômatos por arquivo:** o objeto raiz contém um ou mais autômatos indexados por chave (ex.: `"automato1"`, `"automato2"`, até 63 caracteres). Ao carregar com `auto_le_arquivo` (opção 1 do menu), todos entram na lista; `auto_le` valida o arquivo inteiro e carrega o primeiro autômato.
 - **Transições:** lista de triplas `[origem, DESTINO, simbolo]` — note que o **símbolo fica por último**, conforme o modelo do quadro.
 - **Transição lambda (λ):** representada por `'&'`.
-- **Símbolos:** strings com exatamente 1 caractere único (máximo 16 símbolos).
+- **Símbolos:** strings com exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 16 símbolos).
 - **Múltiplos iniciais:** suportados pela chave `"estados-iniciais"`, contendo 1 ou mais estados.
-- **Ordem das chaves:** indiferente dentro do objeto de cada autômato.
+- **Ordem das chaves e duplicidade:** a ordem das chaves dentro do autômato é livre, mas chaves duplicadas (nomes de autômatos na raiz, campos do autômato como `"palavras-teste"` ou subchaves `"aceitas"`/`"rejeitadas"`) são rejeitadas com erro.
 - **Notação flexível de conjuntos:** no quadro foram usados `{ }`; o parser aceita tanto listas JSON padrão `[ ... ]` quanto `{ ... }` contendo apenas strings.
-- **Palavras-teste (opcional):** bloco `"palavras-teste"` integrado com `"aceitas"` e `"rejeitadas"`, testadas pelo módulo de simulação.
-- **Validação estática:** valida pertinência de estados e símbolos declarados; limites de até 64 estados e 16 símbolos.
+- **Palavras-teste (opcional):** bloco `"palavras-teste"` integrado com `"aceitas"` e `"rejeitadas"` (máximo de 64 palavras por lista, `MAX_PALAVRAS = 64`, com até 127 caracteres cada, `TAM_PALAVRA - 1`; exceder esses limites gera erro com linha).
+- **Validação estática e escape:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 64 estados) e tokens de string até 511 caracteres (nunca truncam silenciosamente). Na exportação `.json`, `"` e `\` (além de `\n`, `\r`, `\t`) são escapados em nomes, símbolos e palavras.
 
 #### Formato `.txt` (legado)
 Mantido para retrocompatibilidade, ativado automaticamente quando o arquivo possui extensão `.txt`:
@@ -138,15 +138,16 @@ Cada pessoa mexe em **arquivos diferentes** → quase nenhum conflito de merge.
 
 ### Menu do programa
 ```
- 1) Carregar automatos (.json/.txt) 6) Uniao          (AFD-2)
+ 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)
  2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
  3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
  4) AFN -> AFD                      9) Complemento    (AFD-1)
  5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json, .txt, .dot, .jff) M) Mostrar automato
- L) Listar automatos                0) Sair
+ E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)
+ M) Mostrar automato                L) Listar automatos
+ 0) Sair
 ```
-Há uma **lista de autômatos carregados e gerados**: a opção 1 carrega **todos os autômatos presentes no arquivo** (.json ou .txt). Cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). Toda operação imprime a tabela do resultado e oferece exportar (`.json`, `.txt`, `.dot`, `.jff`).
+Há uma **lista de autômatos carregados e gerados**: a opção 1 carrega **todos os autômatos presentes no arquivo** (.json ou .txt). Cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). A opção `P` (bem como a subopção `p` dentro de `T) Testar palavras`, que oferece `t/a/p` para terminal, arquivo ou palavras-teste) executa automaticamente os casos de `palavras-teste` do autômato selecionado. Toda operação imprime a tabela do resultado e oferece exportar (`.json`, `.txt`, `.dot`, `.jff`).
 
 ---
 
@@ -183,13 +184,28 @@ Reuniões de 15 min, 2×/semana, com o quadro aberto (o que fiz, o que farei, bl
 
 ```c
 /* automato.h / io.h / exporta.h (P1) */
+#define MAX_PALAVRAS  64
+#define TAM_PALAVRA   128
+#define TAM_AUTO_NOME 64
+
+typedef struct {
+    int n_aceitas;
+    int n_rejeitadas;
+    char aceitas[MAX_PALAVRAS][TAM_PALAVRA];
+    char rejeitadas[MAX_PALAVRAS][TAM_PALAVRA];
+} PalavrasTeste;
+
 void auto_zera(Automato *a);
 int  auto_le(const char *arq, Automato *a);            /* 0 = ok, !=0 erro (msg em stderr); suporta .json e .txt legado */
+int  auto_le_arquivo(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
+                     PalavrasTeste *testes, int max, int *n);
 void auto_imprime(const Automato *a);
-int  auto_salva_json(const Automato *a, const char *arq);
 int  auto_salva_txt(const Automato *a, const char *arq);
 int  auto_salva_dot(const Automato *a, const char *arq);
 int  auto_salva_jff(const Automato *a, const char *arq);
+int  auto_salva_json(const Automato *a, const char *arq);
+int  auto_salva_json_com_testes(const Automato *a, const char *arq,
+                               const char *nome, const PalavrasTeste *testes);
 
 /* conv.h */
 int  multi_ini_para_afnlambda(const Automato *in, Automato *out);   /* 1  P1 */
@@ -205,6 +221,7 @@ int  afd_complemento(const Automato *in, Automato *out);            /* 9  P3 */
 
 /* simula.h */
 int  aceita(const Automato *a, const char *palavra);                /* 5  P4 */
+int  testa_palavras_automato(const Automato *a, const PalavrasTeste *t);
 void testa_terminal(const Automato *a);                             /* 5  P4 */
 int  testa_arquivo(const Automato *a, const char *arq);             /* 5  P4 */
 
