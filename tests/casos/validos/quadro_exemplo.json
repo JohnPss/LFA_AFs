@@ -1,0 +1,19 @@
+{
+  "quadro": {
+    "alfabeto": ["a", "b"],
+    "estados": ["Q0", "Q1", "Q2"],
+    "estados-finais": ["Q2"],
+    "estados-iniciais": ["Q0"],
+    "transicoes": [
+      ["Q0", "Q0", "a"],
+      ["Q0", "Q0", "b"],
+      ["Q0", "Q1", "a"],
+      ["Q1", "Q2", "b"],
+      ["Q1", "Q2", "&"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["abab", "ab"],
+      "rejeitadas": ["abb", "bbb"]
+    }
+  }
+}

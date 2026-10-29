@@ -66,7 +66,7 @@ int afd_remove_inalcancaveis(const Automato *in, Automato *out) {
         if (CONJ_TEM(src.fin, q)) out->fin |= CONJ_UNITARIO(novo[q]);
         for (int s = 0; s < src.n_sim; s++) {
             int d = conj_primeiro(src.delta[q][s]);
-            if (d >= 0) auto_adiciona_transicao(out, novo[q], s, novo[d]);
+            if (d >= 0 && d < src.n_est) auto_adiciona_transicao(out, novo[q], s, novo[d]);
         }
     }
     return 0;
@@ -96,7 +96,7 @@ static void propaga(const Automato *a, char dist[MAX_EST][MAX_EST]) {
                     int p = conj_primeiro(a->delta[i][s]);
                     int r = conj_primeiro(a->delta[j][s]);
                     int u = p < r ? p : r, v = p < r ? r : p;
-                    if (p != r && dist[u][v]) {
+                    if (p >= 0 && r >= 0 && p != r && dist[u][v]) {
                         dist[i][j] = 1;
                         mudou = 1;
                         break;

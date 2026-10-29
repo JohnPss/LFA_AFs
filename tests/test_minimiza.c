@@ -211,7 +211,7 @@ static void testa_minimiza_classicos(void) {
 
     auto_zera(&in);
     auto_adiciona_simbolo(&in, 'a');
-    for (int i = 0; i < 4; i++) { char n[8]; sprintf(n, "q%d", i); auto_adiciona_estado(&in, n); }
+    for (int i = 0; i < 4; i++) { char n[TAM_NOME]; sprintf(n, "q%d", i); auto_adiciona_estado(&in, n); }
     in.ini = CONJ_UNITARIO(0);
     in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(2);
     for (int i = 0; i < 4; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % 4);
@@ -226,7 +226,7 @@ static void testa_minimiza_extremos(void) {
     auto_adiciona_simbolo(&in, 'a');
     auto_adiciona_simbolo(&in, 'b');
     for (int i = 0; i < 4; i++) {
-        char n[16];
+        char n[TAM_NOME];
         sprintf(n, "estado_longo_%d", i);
         auto_adiciona_estado(&in, n);
         for (int s = 0; s < 2; s++) auto_adiciona_transicao(&in, i, s, (i + 1) % 4);

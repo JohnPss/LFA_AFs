@@ -10,9 +10,11 @@ static void testa_conjuntos(void) {
     CHECA(conj_primeiro(CONJ_VAZIO) == -1);
     CHECA(conj_primeiro(0x8ULL) == 3);
     CHECA(conj_primeiro(CONJ_UNITARIO(63)) == 63);
+    CHECA(conj_todos(-1) == CONJ_VAZIO);
     CHECA(conj_todos(0) == CONJ_VAZIO);
     CHECA(conj_todos(3) == 0x7ULL);
     CHECA(conj_todos(64) == ~0ULL);
+    CHECA(conj_todos(65) == ~0ULL);
     CHECA(CONJ_TEM(0x5ULL, 2) && !CONJ_TEM(0x5ULL, 1));
 }
 
@@ -62,6 +64,13 @@ static void testa_limites(void) {
 
     auto_adiciona_estado(&a, "nao entra");             /* cheio: nao pode estragar nada */
     CHECA(auto_indice_estado(&a, "q63") == 63);
+    auto_adiciona_transicao(&a, -1, 0, 0);             /* indices invalidos: ignorados sem UB */
+    auto_adiciona_transicao(&a, 0, -1, 0);
+    auto_adiciona_transicao(&a, 0, 0, -1);
+    auto_adiciona_transicao(&a, 0, 0, MAX_EST);
+    auto_adiciona_transicao(&a, MAX_EST, 0, 0);
+    auto_adiciona_transicao(&a, 0, LAMBDA + 1, 0);
+    CHECA(a.delta[0][0] == CONJ_VAZIO);
 
     auto_zera(&a);                                     /* nome longo e truncado */
     auto_adiciona_estado(&a, "um_nome_de_estado_muito_comprido_mesmo");

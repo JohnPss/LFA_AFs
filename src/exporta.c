@@ -1,7 +1,8 @@
-/* exporta.c - item 10: salvar automatos em arquivo.
- *   .txt  mesmo formato lido por auto_le (reimportar devolve o mesmo automato)
- *   .dot  Graphviz, para desenhar: dot -Tpng saida.dot -o saida.png
- *   .jff  JFLAP, para abrir e testar no JFLAP
+/* exporta.c - item 10: salvar automatos em arquivo (.txt, .dot, .jff, .json).
+ *   .txt   mesmo formato lido por auto_le (legado)
+ *   .dot   Graphviz, para desenhar
+ *   .jff   JFLAP, para abrir e testar no JFLAP
+ *   .json  formato JSON com multiplos automatos e palavras-teste
  * Todas retornam 0 se ok ou 1 com mensagem em stderr. */
 #include <stdio.h>
 #include <string.h>
@@ -170,4 +171,104 @@ int auto_salva_jff(const Automato *a, const char *arq) {
     for (int q = 0; q < a->n_est; q++) jff_transicoes(f, a, q);
     fprintf(f, "\t</automaton>\n</structure>\n");
     return fecha(f, arq);
+}
+
+/* ---------- .json ---------- */
+
+/* Escreve string JSON com escape de aspas, barras e caracteres de controle. */
+static void json_str(FILE *f, const char *s) {
+    fputc('"', f);
+    for (; *s; s++) {
+        if (*s == '"' || *s == '\\') { fputc('\\', f); fputc(*s, f); }
+        else if (*s == '\n') fputs("\\n", f);
+        else if (*s == '\r') fputs("\\r", f);
+        else if (*s == '\t') fputs("\\t", f);
+        else fputc(*s, f);
+    }
+    fputc('"', f);
+}
+
+/* Escreve um conjunto de estados em formato JSON: ["q0", "q1"]. */
+static void json_conjunto(FILE *f, const Automato *a, Conj c) {
+    int prim = 1;
+    fputc('[', f);
+    for (int q = 0; q < a->n_est; q++) {
+        if (CONJ_TEM(c, q)) {
+            if (!prim) fputs(", ", f);
+            json_str(f, a->nome[q]);
+            prim = 0;
+        }
+    }
+    fputc(']', f);
+}
+
+/* Escreve a lista de transicoes no formato [origem, destino, simbolo]. */
+static void json_transicoes(FILE *f, const Automato *a) {
+    int prim = 1;
+    fprintf(f, "    \"transicoes\": [\n");
+    for (int q = 0; q < a->n_est; q++) {
+        for (int s = 0; s <= LAMBDA; s++) {
+            if (!coluna_valida(a, s) || !a->delta[q][s]) continue;
+            for (int d = 0; d < a->n_est; d++) {
+                if (!CONJ_TEM(a->delta[q][s], d)) continue;
+                if (!prim) fprintf(f, ",\n");
+                fprintf(f, "      [");
+                json_str(f, a->nome[q]);
+                fprintf(f, ", ");
+                json_str(f, a->nome[d]);
+                fprintf(f, ", ");
+                json_str(f, (char[2]){simbolo(a, s), '\0'});
+                fputc(']', f);
+                prim = 0;
+            }
+        }
+    }
+    fprintf(f, "\n    ]");
+}
+
+/* Escreve a secao opcional de palavras-teste do automato. */
+static void json_palavras_teste(FILE *f, const PalavrasTeste *t) {
+    if (!t || (t->n_aceitas == 0 && t->n_rejeitadas == 0)) return;
+    fprintf(f, ",\n    \"palavras-teste\": {\n      \"aceitas\": [");
+    for (int i = 0; i < t->n_aceitas; i++) {
+        if (i > 0) fputs(", ", f);
+        json_str(f, t->aceitas[i]);
+    }
+    fprintf(f, "],\n      \"rejeitadas\": [");
+    for (int i = 0; i < t->n_rejeitadas; i++) {
+        if (i > 0) fputs(", ", f);
+        json_str(f, t->rejeitadas[i]);
+    }
+    fprintf(f, "]\n    }");
+}
+
+/* Salva o automato em arquivo JSON com nome da chave e palavras-teste. */
+int auto_salva_json_com_testes(const Automato *a, const char *arq,
+                               const char *nome, const PalavrasTeste *testes) {
+    FILE *f = abre(arq);
+    if (!f) return 1;
+    if (!nome || !*nome) nome = "automato1";
+    fprintf(f, "{\n  ");
+    json_str(f, nome);
+    fprintf(f, ": {\n    \"alfabeto\": [");
+    for (int s = 0; s < a->n_sim; s++) {
+        if (s > 0) fputs(", ", f);
+        json_str(f, (char[2]){a->alfa[s], '\0'});
+    }
+    fprintf(f, "],\n    \"estados\": ");
+    json_conjunto(f, a, conj_todos(a->n_est));
+    fprintf(f, ",\n    \"estados-iniciais\": ");
+    json_conjunto(f, a, a->ini);
+    fprintf(f, ",\n    \"estados-finais\": ");
+    json_conjunto(f, a, a->fin);
+    fprintf(f, ",\n");
+    json_transicoes(f, a);
+    json_palavras_teste(f, testes);
+    fprintf(f, "\n  }\n}\n");
+    return fecha(f, arq);
+}
+
+/* Salva o automato em formato JSON usando chave padrao. */
+int auto_salva_json(const Automato *a, const char *arq) {
+    return auto_salva_json_com_testes(a, arq, "automato1", NULL);
 }

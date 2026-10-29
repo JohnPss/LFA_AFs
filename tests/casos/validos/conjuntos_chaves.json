@@ -1,0 +1,16 @@
+{
+  "com_chaves": {
+    "alfabeto": {"0", "1"},
+    "estados": {"A", "B"},
+    "estados-iniciais": {"A"},
+    "estados-finais": {"B"},
+    "transicoes": {
+      {"A", "B", "0"},
+      {"B", "B", "1"}
+    },
+    "palavras-teste": {
+      "aceitas": {"0", "01", "011"},
+      "rejeitadas": {"1", "00", ""}
+    }
+  }
+}

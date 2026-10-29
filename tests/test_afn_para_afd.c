@@ -70,7 +70,7 @@ static void testa_quinto_do_fim(void) {
     auto_adiciona_simbolo(&entrada, 'a');
     auto_adiciona_simbolo(&entrada, 'b');
     for (int i = 0; i <= 5; i++) {
-        char nome[16];
+        char nome[TAM_NOME];
         snprintf(nome, sizeof(nome), "estado%d", i);
         auto_adiciona_estado(&entrada, nome);
     }
@@ -104,7 +104,7 @@ static void testa_estouro_max_est(void) {
     auto_adiciona_simbolo(&entrada, 'a');
     auto_adiciona_simbolo(&entrada, 'b');
     for (int i = 0; i <= 7; i++) {
-        char nome[16];
+        char nome[TAM_NOME];
         snprintf(nome, sizeof(nome), "q%d", i);
         auto_adiciona_estado(&entrada, nome);
     }
