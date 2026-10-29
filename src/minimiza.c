@@ -71,6 +71,20 @@ int afd_remove_inalcancaveis(const Automato *in, Automato *out) {
     return 0;
 }
 
-/* TODO: issues #12, #13 */
+/* TODO: issue #12 */
 int afd_minimiza(const Automato *in, Automato *out) { (void)in; (void)out; return -1; }
-int afd_complemento(const Automato *in, Automato *out) { (void)in; (void)out; return -1; }
+
+/* Constroi o complemento de um AFD: L(out) = Sigma* - L(in).
+ * Primeiro completa o AFD (para que palavras que caiam em transicao
+ * inexistente vao para o estado morto e passem a ser aceitas no complemento)
+ * e depois inverte os estados finais usando conj_todos(out->n_est), que
+ * evita shift indefinido quando n_est == 64. */
+int afd_complemento(const Automato *in, Automato *out) {
+    if (!in || !out || !auto_e_afd(in)) {
+        fprintf(stderr, "afd_complemento: entrada nao e AFD (converta antes pelo menu)\n");
+        return 1;
+    }
+    if (afd_completa(in, out) != 0) return 1;
+    out->fin = ~out->fin & conj_todos(out->n_est);
+    return 0;
+}

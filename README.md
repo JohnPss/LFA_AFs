@@ -10,11 +10,11 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 | 2 | AFN-λ → AFN | `src/conv.c` | ✅ |
 | 3 | AFN → AFD | `src/conv.c` | ✅ |
 | 4 | Minimizar AFD | `src/minimiza.c` | ⬜ |
-| 5 | Testar palavras (terminal e arquivo .txt) | `src/simula.c` | ⬜ |
+| 5 | Testar palavras (terminal e arquivo .txt) | `src/simula.c` | ✅ |
 | 6 | União de autômatos (AFD-2) | `src/produto.c` | ⬜ |
 | 7 | Interseção (AFD-2) | `src/produto.c` | ⬜ |
 | 8 | Subtração (AFD-2) | `src/produto.c` | ⬜ |
-| 9 | Complemento (AFD-1) | `src/minimiza.c` | ⬜ |
+| 9 | Complemento (AFD-1) | `src/minimiza.c` | ✅ |
 | 10 | Exportar AFs (.txt, .dot, .jff) | `src/exporta.c` | ✅ |
 
 ## Compilar e testar

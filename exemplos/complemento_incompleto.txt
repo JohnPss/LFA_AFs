@@ -1,0 +1,10 @@
+# AFD incompleto que aceita apenas a palavra "ab" sobre {a,b}.
+# No complemento (item 9), o estado morto implicito vira final e passa a
+# aceitar todas as palavras de {a,b}* exceto "ab" (incluindo a palavra vazia).
+alfabeto: a b
+estados: q0 q1 q2
+iniciais: q0
+finais: q2
+transicoes:
+q0 a q1
+q1 b q2
