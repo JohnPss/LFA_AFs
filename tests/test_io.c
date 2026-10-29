@@ -76,7 +76,7 @@ static void testa_invalidos(void) {
     static char erros[16384];
     char esperado[128];
     Automato a;
-    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(!"nao abriu " SAIDA_ERROS); return; }
+    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
     for (int i = 0; i < N_INVALIDOS; i++)
         CHECA(auto_le(INVALIDOS[i].arq, &a) != 0);
     fflush(stderr);
