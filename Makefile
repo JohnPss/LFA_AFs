@@ -6,7 +6,10 @@ LIB_OBJ = $(filter-out bin/main.o, $(OBJ))
 TESTES  = $(patsubst tests/%.c, bin/%, $(wildcard tests/test_*.c))
 
 # Variantes de compilacao (cada uma em seu diretorio, sem misturar objetos):
-#   bin/asan/ - AddressSanitizer + UBSan      bin/o2/ - mesmos avisos com -O2
+#   bin/asan/  - gcc com AddressSanitizer + UBSan
+#   bin/o2/    - gcc com -O2 (avisos extras de fluxo de dados)
+#   bin/clang/ - clang com -Wshadow -Wconversion + AddressSanitizer + UBSan
+#   bin/msan/  - clang com MemorySanitizer (leitura de memoria nao inicializada)
 ASAN_FLAGS  = -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
 ASAN_DIR    = bin/asan
 ASAN_OBJ    = $(SRC:src/%.c=$(ASAN_DIR)/%.o)
@@ -19,6 +22,22 @@ O2_DIR    = bin/o2
 O2_OBJ    = $(SRC:src/%.c=$(O2_DIR)/%.o)
 O2_LIB    = $(filter-out $(O2_DIR)/main.o, $(O2_OBJ))
 O2_TESTES = $(patsubst tests/%.c, $(O2_DIR)/%, $(wildcard tests/test_*.c))
+
+CLANG        = clang
+CLANG_WARN   = -Wshadow -Wconversion
+CLANG_FLAGS  = $(CLANG_WARN) $(ASAN_FLAGS)
+CLANG_DIR    = bin/clang
+CLANG_OBJ    = $(SRC:src/%.c=$(CLANG_DIR)/%.o)
+CLANG_LIB    = $(filter-out $(CLANG_DIR)/main.o, $(CLANG_OBJ))
+CLANG_TESTES = $(patsubst tests/%.c, $(CLANG_DIR)/%, $(wildcard tests/test_*.c))
+
+MSAN_FLAGS  = $(CLANG_WARN) -O1 -fsanitize=memory -fsanitize-memory-track-origins -fno-omit-frame-pointer
+MSAN_DIR    = bin/msan
+MSAN_OBJ    = $(SRC:src/%.c=$(MSAN_DIR)/%.o)
+MSAN_LIB    = $(filter-out $(MSAN_DIR)/main.o, $(MSAN_OBJ))
+MSAN_TESTES = $(patsubst tests/%.c, $(MSAN_DIR)/%, $(wildcard tests/test_*.c))
+
+VALGRIND = valgrind --leak-check=full --error-exitcode=1 --track-origins=yes
 
 all: bin/lfa
 
@@ -72,14 +91,45 @@ test-o2: $(O2_DIR)/lfa $(O2_TESTES)
 	BIN_DIR=$(O2_DIR) sh tests/run_tests.sh
 
 # valgrind e opcional: se nao estiver instalado, avisa e sai com 0
-valgrind: bin/lfa
+valgrind: bin/lfa $(TESTES)
 	@if command -v valgrind > /dev/null 2>&1; then \
-	    valgrind --leak-check=full --error-exitcode=1 ./bin/lfa --selftest; \
+	    RUNNER="$(VALGRIND)" sh tests/run_tests.sh && \
+	    RUNNER="$(VALGRIND)" sh tests/fuzz_parser.sh 5; \
 	else \
 	    echo "aviso: valgrind nao encontrado; alvo ignorado (use 'make test-asan')"; \
 	fi
 
+# ---- clang: -Wshadow -Wconversion + AddressSanitizer/UBSan em bin/clang/ ----
+$(CLANG_DIR)/%.o: src/%.c $(wildcard src/*.h)
+	@mkdir -p $(CLANG_DIR)
+	$(CLANG) $(CFLAGS) $(CLANG_FLAGS) -c $< -o $@
+
+$(CLANG_DIR)/lfa: $(CLANG_OBJ)
+	$(CLANG) $(CFLAGS) $(CLANG_FLAGS) -o $@ $(CLANG_OBJ)
+
+$(CLANG_DIR)/test_%: tests/test_%.c tests/teste.h $(CLANG_LIB)
+	$(CLANG) $(CFLAGS) $(CLANG_FLAGS) -o $@ $< $(CLANG_LIB)
+
+test-clang: $(CLANG_DIR)/lfa $(CLANG_TESTES)
+	$(ASAN_ENV) BIN_DIR=$(CLANG_DIR) sh tests/run_tests.sh
+	$(ASAN_ENV) BIN_DIR=$(CLANG_DIR) sh tests/fuzz_parser.sh
+
+# ---- clang MemorySanitizer (-fsanitize=memory): leitura nao inicializada em bin/msan/ ----
+$(MSAN_DIR)/%.o: src/%.c $(wildcard src/*.h)
+	@mkdir -p $(MSAN_DIR)
+	$(CLANG) $(CFLAGS) $(MSAN_FLAGS) -c $< -o $@
+
+$(MSAN_DIR)/lfa: $(MSAN_OBJ)
+	$(CLANG) $(CFLAGS) $(MSAN_FLAGS) -o $@ $(MSAN_OBJ)
+
+$(MSAN_DIR)/test_%: tests/test_%.c tests/teste.h $(MSAN_LIB)
+	$(CLANG) $(CFLAGS) $(MSAN_FLAGS) -o $@ $< $(MSAN_LIB)
+
+test-msan: $(MSAN_DIR)/lfa $(MSAN_TESTES)
+	BIN_DIR=$(MSAN_DIR) sh tests/run_tests.sh
+	BIN_DIR=$(MSAN_DIR) sh tests/fuzz_parser.sh
+
 clean:
 	rm -rf bin
 
-.PHONY: all test asan test-asan test-o2 valgrind clean
+.PHONY: all test asan test-asan test-o2 valgrind test-clang test-msan clean
