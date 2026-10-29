@@ -36,6 +36,17 @@ static const char *INVALIDOS_JSON[] = {
     INV "chave_duplicada.json",
     INV "chave_desconhecida.json",
     INV "transicao_invalida_tamanho.json",
+    INV "transicao_nome_longo.json",
+    INV "token_muito_longo.json",
+    INV "palavra_teste_longa.json",
+    INV "muitas_palavras_teste.json",
+    INV "palavras_teste_duplicada.json",
+    INV "aceitas_duplicada.json",
+    INV "rejeitadas_duplicada.json",
+    INV "automato_repetido.json",
+    INV "simbolo_espaco.json",
+    INV "estado_invalido_espaco.json",
+    INV "estado_invalido_hash.json",
     INV "json_malformado.json",
     INV "vazio.json",
 };
@@ -91,7 +102,7 @@ static void testa_invalidos_txt(void) {
     static char erros[16384];
     char esperado[128];
     Automato a;
-    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(!"nao abriu " SAIDA_ERROS); return; }
+    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
     for (int i = 0; i < N_INVALIDOS_TXT; i++)
         CHECA(auto_le(INVALIDOS_TXT[i].arq, &a) != 0);
     fflush(stderr);
@@ -149,9 +160,9 @@ static void testa_json_variacoes(void) {
     CHECA(aceita(&a2, "0") == 1 && aceita(&a2, "01") == 1 && aceita(&a2, "1") == 0);
 }
 
-/* Multiplos automatos e multiplos iniciais em JSON. */
+/* Multiplos automatos (via auto_le_arquivo e auto_le) e multiplos iniciais em JSON. */
 static void testa_json_multiplos(void) {
-    Automato autos[4];
+    Automato autos[4], a_prim, a_var, a_ini;
     char nomes[4][TAM_AUTO_NOME];
     int n = 0;
     CHECA(auto_le_arquivo("tests/casos/validos/multiplos_automatos.json", autos, nomes, NULL, 4, &n) == 0);
@@ -160,7 +171,11 @@ static void testa_json_multiplos(void) {
     CHECA(strcmp(nomes[1], "segundo") == 0);
     CHECA(autos[0].n_est == 2 && autos[1].n_est == 1);
 
-    Automato a_ini;
+    CHECA(auto_le("tests/casos/validos/multiplos_automatos.json", &a_prim) == 0);
+    CHECA(a_prim.n_est == 2 && strcmp(a_prim.nome[0], "p0") == 0);
+    CHECA(auto_le("exemplos/varios_automatos.json", &a_var) == 0);
+    CHECA(a_var.n_est == 3 && aceita(&a_var, "ab") == 1 && aceita(&a_var, "ba") == 0);
+
     CHECA(auto_le("tests/casos/validos/varios_iniciais.json", &a_ini) == 0);
     CHECA(conj_conta(a_ini.ini) == 2);
 }
@@ -169,7 +184,7 @@ static void testa_json_multiplos(void) {
 static void testa_invalidos_json(void) {
     static char erros[16384];
     Automato a;
-    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(!"nao abriu " SAIDA_ERROS); return; }
+    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
     for (int i = 0; i < N_INVALIDOS_JSON; i++) {
         CHECA(auto_le(INVALIDOS_JSON[i], &a) != 0);
     }

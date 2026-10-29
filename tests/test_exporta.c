@@ -114,6 +114,23 @@ static void testa_nomes_gerados(void) {
     CHECA(contem(TMP_DOT, "__ini0 -> \"{q0,q1}\";"));
 }
 
+/* Escape de aspas e barras em simbolos e nomes de estados no round-trip JSON e TXT. */
+static void testa_escape_json_simbolos_e_nomes(void) {
+    Automato a;
+    auto_zera(&a);
+    auto_adiciona_simbolo(&a, '\\');
+    auto_adiciona_simbolo(&a, '"');
+    auto_adiciona_estado(&a, "q\"0");
+    auto_adiciona_estado(&a, "q\\1");
+    a.ini = CONJ_UNITARIO(0);
+    a.fin = CONJ_UNITARIO(1);
+    auto_adiciona_transicao(&a, 0, 0, 1);
+    auto_adiciona_transicao(&a, 1, 1, 0);
+    auto_adiciona_transicao(&a, 0, LAMBDA, 1);
+    CHECA(ida_e_volta_json(&a));
+    CHECA(ida_e_volta_txt(&a));
+}
+
 static void testa_dot_e_jff_com_lambda(void) {
     Automato a;
     CHECA(auto_le("exemplos/afnlambda_exemplo.txt", &a) == 0);
@@ -143,6 +160,7 @@ int main(void) {
     testa_ida_e_volta_arquivos();
     testa_ida_e_volta_json_com_testes();
     testa_nomes_gerados();
+    testa_escape_json_simbolos_e_nomes();
     testa_dot_e_jff_com_lambda();
     testa_erros();
     return FIM_TESTES();
