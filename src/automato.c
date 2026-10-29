@@ -21,8 +21,9 @@ int conj_primeiro(Conj c) {
     return -1;
 }
 
-/* {0, ..., n-1}. Deslocar 1ULL por 64 e indefinido em C, por isso o caso especial. */
+/* {0, ..., n-1}. Deslocar 1ULL por < 0 ou >= 64 e indefinido em C, por isso os casos especiais. */
 Conj conj_todos(int n) {
+    if (n <= 0) return CONJ_VAZIO;
     if (n >= MAX_EST) return ~0ULL;
     return CONJ_UNITARIO(n) - 1;
 }
@@ -38,7 +39,7 @@ void auto_copia(const Automato *src, Automato *dst) { *dst = *src; }
 /* Novo estado sem transicoes, nao inicial e nao final. Nomes longos sao truncados. */
 int auto_adiciona_estado(Automato *a, const char *nome) {
     int q = a->n_est;
-    if (q == MAX_EST) return -1;
+    if (q < 0 || q >= MAX_EST) return -1;
     snprintf(a->nome[q], TAM_NOME, "%s", nome);
     memset(a->delta[q], 0, sizeof a->delta[q]);
     a->ini &= ~CONJ_UNITARIO(q);
@@ -49,13 +50,14 @@ int auto_adiciona_estado(Automato *a, const char *nome) {
 
 /* Novo simbolo no fim do alfabeto (nao verifica repeticao: quem chama verifica). */
 int auto_adiciona_simbolo(Automato *a, char c) {
-    if (a->n_sim == MAX_SIM) return -1;
+    if (a->n_sim < 0 || a->n_sim >= MAX_SIM) return -1;
     a->alfa[a->n_sim] = c;
     return a->n_sim++;
 }
 
-/* Liga o bit de dest em delta[q][s]. Repetir a mesma transicao nao muda nada. */
+/* Liga o bit de dest em delta[q][s]. Ignora indices fora dos limites; repetir nao muda nada. */
 void auto_adiciona_transicao(Automato *a, int q, int s, int dest) {
+    if (q < 0 || q >= MAX_EST || s < 0 || s > LAMBDA || dest < 0 || dest >= MAX_EST) return;
     a->delta[q][s] |= CONJ_UNITARIO(dest);
 }
 
@@ -70,8 +72,11 @@ void auto_nome_unico(const Automato *a, const char *base, char nome[TAM_NOME]) {
         nome[n++] = '_';
         nome[n] = '\0';
     }
-    for (int k = 0; k < 100 && auto_indice_estado(a, nome) >= 0; k++)
-        snprintf(nome + TAM_NOME - 3, 3, "%02d", k);
+    for (int k = 0; k < 100 && auto_indice_estado(a, nome) >= 0; k++) {
+        nome[TAM_NOME - 3] = (char)('0' + k / 10);   /* sem snprintf: k < 100 sempre cabe em 2 digitos */
+        nome[TAM_NOME - 2] = (char)('0' + k % 10);
+        nome[TAM_NOME - 1] = '\0';
+    }
 }
 
 /* ---------- consulta ---------- */
