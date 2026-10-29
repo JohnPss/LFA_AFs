@@ -3,11 +3,14 @@
 # Para cada tests/test_X.c roda bin/test_X, que retorna 0 se passou.
 # (Ir pelos fontes evita rodar binarios velhos que sobraram em bin/ de outra branch.)
 falhou=0
+# BIN_DIR escolhe a variante a testar (padrao bin; "make test-asan" usa bin/asan).
+BIN="${BIN_DIR:-bin}"
+export BIN_DIR="$BIN"
 
-./bin/lfa --selftest > /dev/null || { echo "selftest FALHOU"; falhou=1; }
+"$BIN/lfa" --selftest > /dev/null || { echo "selftest FALHOU"; falhou=1; }
 
 for fonte in tests/test_*.c; do
-    t="bin/$(basename "$fonte" .c)"
+    t="$BIN/$(basename "$fonte" .c)"
     "$t" || falhou=1
 done
 

@@ -2,6 +2,8 @@
 # Teste de fumaca do menu (issue #18): alimenta bin/lfa pelo stdin e confere a saida.
 # Chamado por tests/run_tests.sh, a partir da raiz do repo.
 falhou=0
+BIN="${BIN_DIR:-bin}"   # variante testada (bin ou bin/asan)
+LFA="$BIN/lfa"
 SAIDA=bin/test_menu_saida.txt
 T=""
 command -v timeout > /dev/null && T="timeout 10"    # se o menu entrar em laco, o teste falha em vez de travar
@@ -13,7 +15,7 @@ tem() {
 
 # Roda o menu com as linhas dadas como entrada (uma por argumento).
 menu() {
-    printf '%s\n' "$@" | $T ./bin/lfa > "$SAIDA" 2>&1 || { echo "  FALHOU tests/test_menu.sh: menu saiu com erro"; falhou=1; }
+    printf '%s\n' "$@" | $T "$LFA" > "$SAIDA" 2>&1 || { echo "  FALHOU tests/test_menu.sh: menu saiu com erro"; falhou=1; }
 }
 
 # 1) Fluxo: carregar -> item 1 -> item 2 -> item 3 -> exportar .txt -> reabrir o exportado.
@@ -24,7 +26,7 @@ tem "[1] AFN-lambda        5 estados  multi_ini_para_afnlambda([0])"
 tem "[2] AFN               5 estados  afnlambda_para_afn([1])"
 tem "[3] AFD completo      5 estados  afn_para_afd([2])"
 tem "Salvo em bin/test_menu.txt"
-./bin/lfa --mostra bin/test_menu.txt > /dev/null 2>&1 || { echo "  FALHOU tests/test_menu.sh: o .txt exportado nao reabre"; falhou=1; }
+"$LFA" --mostra bin/test_menu.txt > /dev/null 2>&1 || { echo "  FALHOU tests/test_menu.sh: o .txt exportado nao reabre"; falhou=1; }
 
 # 2) Entradas invalidas: avisam e o menu continua.
 longa=$(awk 'BEGIN { while (i++ < 600) printf "a" }')
