@@ -13,16 +13,20 @@ Equipe: 4 pessoas · Linguagem: C99 puro (ponto extra) · Meta: nota máxima
 | 2 | Converter **AFN-λ → AFN** | Fecho-λ: `δ'(q,a) = fecho(δ(fecho(q), a))`; `q` é final se `fecho(q)` contém final. Remove a coluna λ. | P2 |
 | 3 | Converter **AFN → AFD** | Construção de subconjuntos, só estados alcançáveis. Estado vazio vira estado morto `∅`. | P2 |
 | 4 | **Minimizar AFD** | (a) tornar completo, (b) remover inalcançáveis, (c) tabela de pares distinguíveis (Myhill-Nerode), (d) fundir classes. | P3 |
-| 5 | **Testar palavras** por terminal **e** por arquivo `.txt` | Simulação com conjunto de estados (funciona para AFD, AFN e AFN-λ). Terminal: loop até o usuário sair. Arquivo: 1 palavra por linha, imprime ACEITA/REJEITADA. Linha vazia = palavra vazia ε. | P4 |
+| 5 | **Testar palavras** por terminal, palavras-teste e arquivo `.txt` | Simulação com conjunto de estados (funciona para AFD, AFN e AFN-λ). Palavras-teste do JSON: executa a bateria aceitas/rejeitadas. Terminal: loop interativo. Arquivo: 1 palavra por linha. Linha vazia = palavra vazia ε. | P4 |
 | 6 | **União** (AFD-2: 2 autômatos) | Produto cartesiano; final se `f1 OU f2`. | P4 |
 | 7 | **Interseção** (AFD-2) | Produto cartesiano; final se `f1 E f2`. | P4 |
 | 8 | **Subtração** (AFD-2) | Produto cartesiano; final se `f1 E NÃO f2` (A − B). | P4 |
 | 9 | **Complemento** (AFD-1: 1 autômato) | Completar o AFD (estado morto) e inverter finais. | P3 |
-| 10 | **Exportar AFs** | Salvar em `.txt` (mesmo formato de entrada, reimportável) + extras: `.dot` (Graphviz) e `.jff` (JFLAP). | P1 |
+| 10 | **Exportar AFs** | Salvar em `.json` (formato principal, reimportável) e `.txt` (legado) + extras: `.dot` (Graphviz) e `.jff` (JFLAP). | P1 |
 
 > "AFD-2" / "AFD-1" no quadro = a operação recebe 2 / 1 autômatos. Para 6–8, se os alfabetos forem diferentes, usamos a união dos alfabetos e completamos cada AFD antes (documentar no relatório).
 
-**Perguntar ao professor (antes de começar):** (1) existe formato de arquivo de entrada imposto? (2) a entrada pode ter vários estados iniciais? (3) prazo e se há apresentação/relatório? (4) o item 1 é mesmo "vários iniciais → λ"? Se o formato for imposto, só muda o parser (módulo isolado).
+**Definições confirmadas com o professor (quadro de requisitos — `docs/enunciado-quadro.png`):**
+- **Formato de arquivo imposto:** Sim, **formato JSON** contendo múltiplos autômatos por arquivo, transições no formato `[origem, DESTINO, simbolo]` (símbolo por último), transição λ indicada por `'&'` e chave opcional de `"palavras-teste"` (com listas `"aceitas"` e `"rejeitadas"`). O formato `.txt` original permanece aceito como legado (selecionado pela extensão).
+- **Vários estados iniciais:** Sim, múltiplos estados iniciais são permitidos e expressos no JSON como lista em `"estados-iniciais"` (e no `.txt` legado em `iniciais:`).
+- **Item 1:** Confirmado: conversão de autômato com múltiplos estados iniciais para AFN-λ criando novo inicial único com transições λ para os antigos iniciais.
+- **Apresentação e relatório:** Mantidos conforme o cronograma e estrutura das fases M3 e M4.
 
 ---
 
@@ -51,8 +55,48 @@ typedef struct {
 ```
 Limite de 64 estados é declarado no relatório. Se um AFD resultante estourar 64 (subconjuntos/produto), o programa **avisa e aborta a operação** (não crasha). Alternativa: subir `MAX_EST` para 128 usando `Conj` de 2 `ull` — só se o professor exigir autômatos maiores.
 
-### Formato de arquivo (`.txt`)
+### Formato de arquivo oficial (JSON — formato principal)
+
+O formato oficial de entrada definido pelo professor no quadro (ver `docs/enunciado-quadro.png`) é **JSON**, estruturado para comportar **múltiplos autômatos** por arquivo e baterias opcionais de testes:
+
+```json
+{
+  "automato1": {
+    "alfabeto": ["a","b"],
+    "estados": ["Q0","Q1","Q2"],
+    "estados-finais": ["Q2"],
+    "estados-iniciais": ["Q0"],
+    "transicoes": [
+      ["Q0","Q0","a"],
+      ["Q0","Q0","b"],
+      ["Q0","Q1","a"],
+      ["Q1","Q2","b"],
+      ["Q1","Q2","&"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["abab","ab"],
+      "rejeitadas": ["abb","bbb"]
+    }
+  },
+  "automato2": { ... }
+}
 ```
+
+**Regras do formato JSON:**
+- **Múltiplos autômatos por arquivo:** o objeto raiz contém um ou mais autômatos indexados por chave (ex.: `"automato1"`, `"automato2"`). Ao carregar, todos entram na lista do menu.
+- **Transições:** lista de triplas `[origem, DESTINO, simbolo]` — note que o **símbolo fica por último**, conforme o modelo do quadro.
+- **Transição lambda (λ):** representada por `'&'`.
+- **Símbolos:** strings com exatamente 1 caractere único (máximo 16 símbolos).
+- **Múltiplos iniciais:** suportados pela chave `"estados-iniciais"`, contendo 1 ou mais estados.
+- **Ordem das chaves:** indiferente dentro do objeto de cada autômato.
+- **Notação flexível de conjuntos:** no quadro foram usados `{ }`; o parser aceita tanto listas JSON padrão `[ ... ]` quanto `{ ... }` contendo apenas strings.
+- **Palavras-teste (opcional):** bloco `"palavras-teste"` integrado com `"aceitas"` e `"rejeitadas"`, testadas pelo módulo de simulação.
+- **Validação estática:** valida pertinência de estados e símbolos declarados; limites de até 64 estados e 16 símbolos.
+
+#### Formato `.txt` (legado)
+Mantido para retrocompatibilidade, ativado automaticamente quando o arquivo possui extensão `.txt`:
+```
+# comentário
 alfabeto: a b
 estados: q0 q1 q2
 iniciais: q0
@@ -62,8 +106,8 @@ q0 a q1
 q0 & q2
 q1 b q1 q2
 ```
-- `&` = λ; `q1 b q1 q2` = destinos múltiplos (não-determinismo). Linhas com `#` são comentário.
-- Parser valida tudo e dá erro com **número da linha** (estado inexistente, símbolo fora do alfabeto, sem inicial…).
+- `&` = λ; formato `origem simbolo destino...`; linhas iniciadas por `#` são comentários.
+- Parser valida tudo e reporta erro com **número da linha** (estado inexistente, símbolo fora do alfabeto, sem inicial…).
 
 ---
 
@@ -75,14 +119,14 @@ LFA_AFs/
 ├── Makefile             # make · make test · make clean · make valgrind
 ├── src/
 │   ├── automato.h/.c    # struct, helpers de Conj, criar/copiar     (P1)
-│   ├── io.h/.c          # ler .txt, imprimir tabela                 (P1)
-│   ├── exporta.h/.c     # salvar .txt, .dot, .jff                   (P1)
+│   ├── io.h/.c          # ler .json (principal) e .txt (legado), imprimir tabela (P1)
+│   ├── exporta.h/.c     # salvar .json, .txt, .dot, .jff            (P1)
 │   ├── conv.h/.c        # item 1 (P1) · itens 2 e 3 (P2)
 │   ├── minimiza.h/.c    # completar, alcançáveis, minimizar, complemento (P3)
 │   ├── simula.h/.c      # testar palavra, modo terminal/arquivo     (P4)
 │   ├── produto.h/.c     # união, interseção, subtração              (P4)
 │   └── main.c           # menu (P1)
-├── exemplos/            # .txt de AFN, AFN-λ, AFD, vários iniciais, palavras.txt
+├── exemplos/            # arquivos .json e .txt (AFN, AFN-λ, AFD, palavras)
 ├── tests/
 │   ├── equiv.c          # verificador de equivalência por força bruta (P3)
 │   ├── run_tests.sh     # roda todos os casos e compara com esperado
@@ -94,14 +138,15 @@ Cada pessoa mexe em **arquivos diferentes** → quase nenhum conflito de merge.
 
 ### Menu do programa
 ```
-1) Carregar autômato          6) União
-2) AFN(vários iniciais)→AFN-λ 7) Interseção
-3) AFN-λ → AFN                8) Subtração
-4) AFN → AFD                  9) Complemento
-5) Minimizar AFD              T) Testar palavras (terminal/arquivo)
-E) Exportar                   M) Mostrar autômato atual     0) Sair
+ 1) Carregar automatos (.json/.txt) 6) Uniao          (AFD-2)
+ 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
+ 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
+ 4) AFN -> AFD                      9) Complemento    (AFD-1)
+ 5) Minimizar AFD                   T) Testar palavras
+ E) Exportar (.json, .txt, .dot, .jff) M) Mostrar automato
+ L) Listar automatos                0) Sair
 ```
-Há um "autômato atual" e uma **lista de autômatos carregados** (para operações binárias escolher A e B). Toda operação imprime a tabela do resultado e pergunta se quer exportar.
+Há uma **lista de autômatos carregados e gerados**: a opção 1 carrega **todos os autômatos presentes no arquivo** (.json ou .txt). Cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). Toda operação imprime a tabela do resultado e oferece exportar (`.json`, `.txt`, `.dot`, `.jff`).
 
 ---
 
@@ -139,8 +184,9 @@ Reuniões de 15 min, 2×/semana, com o quadro aberto (o que fiz, o que farei, bl
 ```c
 /* automato.h / io.h / exporta.h (P1) */
 void auto_zera(Automato *a);
-int  auto_le(const char *arq, Automato *a);            /* 0 = ok, !=0 erro (msg em stderr) */
+int  auto_le(const char *arq, Automato *a);            /* 0 = ok, !=0 erro (msg em stderr); suporta .json e .txt legado */
 void auto_imprime(const Automato *a);
+int  auto_salva_json(const Automato *a, const char *arq);
 int  auto_salva_txt(const Automato *a, const char *arq);
 int  auto_salva_dot(const Automato *a, const char *arq);
 int  auto_salva_jff(const Automato *a, const char *arq);
@@ -210,11 +256,11 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 - #1 Estrutura do repo, Makefile, flags, `.gitignore`, README esqueleto — P1
 - #2 Templates de PR/issue, labels, milestones, proteção de `main`, CODEOWNERS — P1
 - #3 CI (GitHub Actions: `make` + `make test` com gcc) — P1
-- #4 Definir formato de arquivo + contrato de funções (§2 e §6) com stubs — P1 *(todos revisam)*
+- #4 Definir formato de arquivo (.json do quadro e legado .txt) + contrato de funções (§2 e §6) com stubs — P1 *(todos revisam)*
 
 **M1 — Núcleo**
 - #5 `automato.c`: struct, helpers de `Conj`, cópia, zera — P1
-- #6 `io.c`: parser com erros por linha + `auto_imprime` (tabela) — P1
+- #6 `io.c`: parser JSON (principal) e .txt (legado) com erros por linha + `auto_imprime` (tabela) — P1
 - #7 **Item 1** AFN múltiplos iniciais → AFN-λ — P1
 - #8 **Item 2a** `fecho_lambda` (com ciclos de λ) — P2
 - #9 **Item 2b** AFN-λ → AFN — P2
@@ -229,8 +275,8 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 
 **M2 — Integração**
 - #18 `main.c`: menu, lista de autômatos, escolha de A/B — P1
-- #19 **Item 10** exportar `.txt`, `.dot`, `.jff` (reimportar o `.txt` dá o mesmo autômato) — P1
-- #20 Exemplos em `exemplos/` (≥ 2 por tipo) e `palavras.txt` — P4
+- #19 **Item 10** exportar `.json`, `.txt`, `.dot`, `.jff` (reimportar o `.json`/`.txt` dá o mesmo autômato) — P1
+- #20 Exemplos em `exemplos/` (.json e .txt, ≥ 2 por tipo) e palavras-teste — P4
 - #21 Verificador de equivalência `tests/equiv.c` (enumera palavras até tamanho N) — P3
 - #22 `run_tests.sh` + casos esperados de conversão — P2
 
@@ -280,7 +326,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 
 ## 10. Preparar a explicação (apresentação/arguição)
 
-- **Roteiro de demo (~10 min):** carregar AFN-λ → converter p/ AFN → AFD → minimizar → testar palavras (terminal e arquivo) → carregar 2º AFD → união/interseção/subtração → complemento → exportar e abrir no Graphviz/JFLAP.
+- **Roteiro de demo (~10 min):** carregar .json com autômatos (opção 1 carrega todos) → converter AFN-λ p/ AFN → AFD → minimizar → testar palavras (palavras-teste do JSON, terminal e arquivo) → carregar 2º AFD → união/interseção/subtração → complemento → exportar (.json, .dot, .jff) e abrir no Graphviz/JFLAP.
 - Cada pessoa apresenta **seus** itens, mas o grupo treina trocar de papel.
 - **Folha de cola de 1 página por algoritmo:** ideia em 2 linhas, exemplo pequeno desenhado, complexidade, onde está no código.
 - Perguntas prováveis: por que bitmask? por que limite de 64? como evita loop no fecho-λ? por que completar antes do complemento? por que o produto cobre união/interseção/subtração com a mesma função? por que a minimização por pares é correta?
@@ -296,7 +342,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 
 | Risco | Mitigação |
 |---|---|
-| Formato de entrada diferente do esperado pelo professor | Parser isolado em `io.c`; perguntar na Fase 0 |
+| Formato de entrada diferente do esperado pelo professor | Mitigado: formato JSON oficial do quadro do professor documentado e suportado como principal; .txt legado preservado |
 | Alguém atrasar | Quadro visível; revisão cruzada; P1 e P3 se ajudam (núcleo ↔ minimização) |
 | Conflitos de merge | Um módulo por pessoa; PRs pequenos |
 | Código que só o autor entende | Revisão em anel + cada um explica um item alheio no ensaio |
@@ -307,7 +353,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 
 ## 13. Próximos passos imediatos
 
-1. Responder as 4 perguntas ao professor (§1).
+1. Formato JSON oficializado e alinhado com o quadro do professor (§1 e §2).
 2. Passar os **usuários do GitHub** de P2, P3 e P4 → convidar como colaboradores (hoje só `JohnPss` é atribuível a issues).
 3. P1 publica o esqueleto (Fase 0) → criar labels, milestones, board e as 30 issues já com responsáveis.
 4. Cada um clona, cria branch `feat/…` e começa pelo seu primeiro issue.
