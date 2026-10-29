@@ -9,7 +9,7 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 | 1 | AFN de múltiplos estados iniciais → AFN-λ | `src/conv.c` | ✅ |
 | 2 | AFN-λ → AFN | `src/conv.c` | ✅ |
 | 3 | AFN → AFD | `src/conv.c` | ✅ |
-| 4 | Minimizar AFD | `src/minimiza.c` | ⬜ |
+| 4 | Minimizar AFD | `src/minimiza.c` | ✅ |
 | 5 | Testar palavras (terminal e arquivo .txt) | `src/simula.c` | ✅ |
 | 6 | União de autômatos (AFD-2) | `src/produto.c` | ⬜ |
 | 7 | Interseção (AFD-2) | `src/produto.c` | ⬜ |

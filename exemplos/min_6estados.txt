@@ -1,0 +1,22 @@
+# AFD de 6 estados que aceita a linguagem a*ba* sobre {a,b}.
+# - {q0,q1} sao equivalentes (antes de ler o unico 'b').
+# - {q2,q3,q4} sao equivalentes (finais, apos ler exatamente um 'b').
+# - q5 e o estado morto (apos ler o segundo 'b').
+# - Resultado minimizado: 3 estados ({q0,q1}, {q2,q3,q4}, q5).
+alfabeto: a b
+estados: q0 q1 q2 q3 q4 q5
+iniciais: q0
+finais: q2 q3 q4
+transicoes:
+q0 a q1
+q0 b q2
+q1 a q0
+q1 b q3
+q2 a q4
+q2 b q5
+q3 a q4
+q3 b q5
+q4 a q4
+q4 b q5
+q5 a q5
+q5 b q5

@@ -1,4 +1,4 @@
-/* Testes de src/minimiza.c (issues #11 e #13: afd_completa, afd_remove_inalcancaveis, afd_complemento). */
+/* Testes de src/minimiza.c (issues #11, #12 e #13: afd_completa, afd_remove_inalcancaveis, afd_minimiza, afd_complemento). */
 #include <string.h>
 #include "teste.h"
 #include "io.h"
@@ -193,6 +193,56 @@ static void testa_complemento_64_estados(void) {
     CHECA(eh_complemento(&in, &comp));
 }
 
+/* 3 exemplos classicos conferidos (Hopcroft 8->5, a*ba* 6->3, mod 4 par 4->2) + idempotencia. */
+static void testa_minimiza_classicos(void) {
+    Automato in, min, min2;
+    CHECA(auto_le("exemplos/min_hopcroft.txt", &in) == 0);
+    CHECA(afd_minimiza(&in, &min) == 0);
+    CHECA(auto_e_afd(&min) && auto_e_completo(&min));
+    CHECA(min.n_est == 5 && strcmp(min.nome[0], "{A,E}") == 0 && strcmp(min.nome[1], "{B,H}") == 0);
+    CHECA(equivalentes(&in, &min));
+    CHECA(afd_minimiza(&min, &min2) == 0);
+    CHECA(min2.n_est == min.n_est && memcmp(min2.delta, min.delta, sizeof min.delta) == 0);
+
+    CHECA(auto_le("exemplos/min_6estados.txt", &in) == 0);
+    CHECA(afd_minimiza(&in, &min) == 0);
+    CHECA(min.n_est == 3 && strcmp(min.nome[0], "{q0,q1}") == 0 && strcmp(min.nome[1], "{q2,q3,q4}") == 0);
+    CHECA(equivalentes(&in, &min));
+
+    auto_zera(&in);
+    auto_adiciona_simbolo(&in, 'a');
+    for (int i = 0; i < 4; i++) { char n[8]; sprintf(n, "q%d", i); auto_adiciona_estado(&in, n); }
+    in.ini = CONJ_UNITARIO(0);
+    in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(2);
+    for (int i = 0; i < 4; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % 4);
+    CHECA(afd_minimiza(&in, &min) == 0);
+    CHECA(min.n_est == 2 && equivalentes(&in, &min));
+}
+
+/* Casos extremos da minimizacao: ja minimo, sem finais, todos finais, nomes longos e erro nao-AFD. */
+static void testa_minimiza_extremos(void) {
+    Automato in, min;
+    auto_zera(&in);
+    auto_adiciona_simbolo(&in, 'a');
+    auto_adiciona_simbolo(&in, 'b');
+    for (int i = 0; i < 4; i++) {
+        char n[16];
+        sprintf(n, "estado_longo_%d", i);
+        auto_adiciona_estado(&in, n);
+        for (int s = 0; s < 2; s++) auto_adiciona_transicao(&in, i, s, (i + 1) % 4);
+    }
+    in.ini = CONJ_UNITARIO(0);
+    in.fin = conj_todos(4);                     /* todos finais e completos -> 1 estado */
+    CHECA(afd_minimiza(&in, &min) == 0);
+    CHECA(min.n_est == 1 && min.fin == CONJ_UNITARIO(0) && equivalentes(&in, &min));
+    in.fin = CONJ_VAZIO;                        /* sem finais -> 1 estado nao-final */
+    CHECA(afd_minimiza(&in, &min) == 0);
+    CHECA(min.n_est == 1 && min.fin == CONJ_VAZIO && equivalentes(&in, &min));
+    in.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
+    fprintf(stderr, "(o erro abaixo de nao-AFD em afd_minimiza e esperado)\n");
+    CHECA(afd_minimiza(&in, &min) != 0);
+}
+
 int main(void) {
     testa_ja_completo();
     testa_sem_transicoes_e_colisao();
@@ -201,5 +251,7 @@ int main(void) {
     testa_complemento_incompleto_e_duplo();
     testa_complemento_tudo_e_nada();
     testa_complemento_64_estados();
+    testa_minimiza_classicos();
+    testa_minimiza_extremos();
     return FIM_TESTES();
 }
