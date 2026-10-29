@@ -1,0 +1,16 @@
+{
+  "fora_de_ordem": {
+    "palavras-teste": {
+      "rejeitadas": ["b", "ba"],
+      "aceitas": ["a", "ab"]
+    },
+    "transicoes": [
+      ["s0", "s1", "a"],
+      ["s1", "s1", "b"]
+    ],
+    "estados-finais": ["s1"],
+    "estados-iniciais": ["s0"],
+    "estados": ["s0", "s1"],
+    "alfabeto": ["a", "b"]
+  }
+}

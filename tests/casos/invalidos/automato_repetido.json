@@ -1,0 +1,16 @@
+{
+  "automato1": {
+    "alfabeto": ["a"],
+    "estados": ["q0"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q0"],
+    "transicoes": []
+  },
+  "automato1": {
+    "alfabeto": ["b"],
+    "estados": ["q1"],
+    "estados-iniciais": ["q1"],
+    "estados-finais": ["q1"],
+    "transicoes": []
+  }
+}

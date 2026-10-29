@@ -1,0 +1,20 @@
+{
+  "primeiro": {
+    "alfabeto": ["a"],
+    "estados": ["p0", "p1"],
+    "estados-iniciais": ["p0"],
+    "estados-finais": ["p1"],
+    "transicoes": [
+      ["p0", "p1", "a"]
+    ]
+  },
+  "segundo": {
+    "alfabeto": ["x", "y"],
+    "estados": ["r0"],
+    "estados-iniciais": ["r0"],
+    "estados-finais": ["r0"],
+    "transicoes": [
+      ["r0", "r0", "x"]
+    ]
+  }
+}
