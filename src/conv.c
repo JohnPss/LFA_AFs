@@ -120,7 +120,7 @@ int afn_para_afd(const Automato *entrada, Automato *saida) {
     Automato res;
     auto_zera(&res);
     res.n_sim = entrada->n_sim;
-    memcpy(res.alfa, entrada->alfa, entrada->n_sim);
+    memcpy(res.alfa, entrada->alfa, (size_t)entrada->n_sim);
 
     Conj subconj[MAX_EST];
     int total = 0;
