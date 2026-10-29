@@ -25,7 +25,7 @@ int aceita(const Automato *a, const char *palavra) {
 }
 
 /* Executa um lote de testes (aceitas ou rejeitadas) e contabiliza acertos. */
-static int testa_lote(const Automato *a, char palavras[][TAM_PALAVRA], int n,
+static int testa_lote(const Automato *a, const char palavras[][TAM_PALAVRA], int n,
                       int esperado_aceita, int *passou) {
     for (int i = 0; i < n; i++) {
         int r = aceita(a, palavras[i]);
@@ -46,8 +46,8 @@ int testa_palavras_automato(const Automato *a, const PalavrasTeste *t) {
         return 0;
     }
     puts("--- Teste automatico de palavras ---");
-    total += testa_lote(a, (char (*)[TAM_PALAVRA])t->aceitas, t->n_aceitas, 1, &passou);
-    total += testa_lote(a, (char (*)[TAM_PALAVRA])t->rejeitadas, t->n_rejeitadas, 0, &passou);
+    total += testa_lote(a, t->aceitas, t->n_aceitas, 1, &passou);
+    total += testa_lote(a, t->rejeitadas, t->n_rejeitadas, 0, &passou);
     printf("Resultado: %d/%d testes passaram.\n", passou, total);
     return total - passou;
 }

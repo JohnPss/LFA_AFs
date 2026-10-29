@@ -149,9 +149,9 @@ static void resultado(const Automato *r, const char *de) {
 /* Opcao 1: le .json (com multiplos) ou .txt e adiciona a lista. */
 static void op_carregar(void) {
     char arq[TAM_ENTRADA];
-    Automato autos[MAX_LISTA];
-    char nomes[MAX_LISTA][TAM_AUTO_NOME];
-    PalavrasTeste pt[MAX_LISTA];
+    static Automato autos[MAX_LISTA];
+    static char nomes[MAX_LISTA][TAM_AUTO_NOME];
+    static PalavrasTeste pt[MAX_LISTA];
     int n_lidos = 0;
     if (lista_cheia() || !le_linha("Arquivo (.json ou .txt): ", arq, sizeof arq) || !arq[0]) return;
     int max_livres = MAX_LISTA - n_lista;
@@ -283,8 +283,8 @@ static void menu(void) {
 
 /* Le e imprime os automatos do arquivo; retorna 0 se valido. */
 static int mostra(const char *arq) {
-    Automato autos[MAX_LISTA];
-    char nomes[MAX_LISTA][TAM_AUTO_NOME];
+    static Automato autos[MAX_LISTA];
+    static char nomes[MAX_LISTA][TAM_AUTO_NOME];
     int n = 0;
     if (auto_le_arquivo(arq, autos, nomes, NULL, MAX_LISTA, &n) != 0) return 1;
     for (int i = 0; i < n; i++) {
