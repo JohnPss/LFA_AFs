@@ -175,12 +175,15 @@ int auto_salva_jff(const Automato *a, const char *arq) {
 
 /* ---------- .json ---------- */
 
-/* Escreve string JSON com escape de aspas e barras. */
+/* Escreve string JSON com escape de aspas, barras e caracteres de controle. */
 static void json_str(FILE *f, const char *s) {
     fputc('"', f);
     for (; *s; s++) {
-        if (*s == '"' || *s == '\\') fputc('\\', f);
-        fputc(*s, f);
+        if (*s == '"' || *s == '\\') { fputc('\\', f); fputc(*s, f); }
+        else if (*s == '\n') fputs("\\n", f);
+        else if (*s == '\r') fputs("\\r", f);
+        else if (*s == '\t') fputs("\\t", f);
+        else fputc(*s, f);
     }
     fputc('"', f);
 }
@@ -213,7 +216,9 @@ static void json_transicoes(FILE *f, const Automato *a) {
                 json_str(f, a->nome[q]);
                 fprintf(f, ", ");
                 json_str(f, a->nome[d]);
-                fprintf(f, ", \"%c\"]", simbolo(a, s));
+                fprintf(f, ", ");
+                json_str(f, (char[2]){simbolo(a, s), '\0'});
+                fputc(']', f);
                 prim = 0;
             }
         }
@@ -248,7 +253,7 @@ int auto_salva_json_com_testes(const Automato *a, const char *arq,
     fprintf(f, ": {\n    \"alfabeto\": [");
     for (int s = 0; s < a->n_sim; s++) {
         if (s > 0) fputs(", ", f);
-        fprintf(f, "\"%c\"", a->alfa[s]);
+        json_str(f, (char[2]){a->alfa[s], '\0'});
     }
     fprintf(f, "],\n    \"estados\": ");
     json_conjunto(f, a, conj_todos(a->n_est));

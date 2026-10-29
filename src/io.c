@@ -71,10 +71,24 @@ static char *tira_chave(char *linha, const char *chave) {
 
 /* ---------- parser .txt (legado) ---------- */
 
+/* Caractere valido em nome de estado ou simbolo (sem espaco, controle ou '#'). */
+static int char_valido(unsigned char c) {
+    return c > ' ' && c != '#' && c != 127;
+}
+
+/* Nome de estado valido: nao vazio, ate TAM_NOME-1 bytes e apenas caracteres validos. */
+static int nome_estado_valido(const char *s) {
+    if (!*s || strlen(s) >= TAM_NOME) return 0;
+    for (; *s; s++)
+        if (!char_valido((unsigned char)*s)) return 0;
+    return 1;
+}
+
 /* "alfabeto: a b c" - cada simbolo tem 1 caractere; '&' e reservado para lambda. */
 static const char *le_alfabeto_txt(Automato *a, char *resto) {
     for (char *t = strtok(resto, SEPARA); t; t = strtok(NULL, SEPARA)) {
-        if (strlen(t) != 1 || t[0] == '&')
+        unsigned char c = (unsigned char)t[0];
+        if (strlen(t) != 1 || c == '&' || !char_valido(c) || c >= 128)
             return erro("simbolo invalido '%s' (use 1 caractere; '&' e reservado para lambda)", t);
         if (auto_indice_simbolo(a, t[0]) >= 0) return erro("simbolo repetido '%s'", t);
         if (auto_adiciona_simbolo(a, t[0]) < 0) return erro("mais de %d simbolos", MAX_SIM);
@@ -87,6 +101,7 @@ static const char *le_estados_txt(Automato *a, char *resto) {
     for (char *t = strtok(resto, SEPARA); t; t = strtok(NULL, SEPARA)) {
         if (strlen(t) >= TAM_NOME)
             return erro("nome de estado muito longo '%s' (maximo %d caracteres)", t, TAM_NOME - 1);
+        if (!nome_estado_valido(t)) return erro("nome de estado invalido '%s'", t);
         if (auto_indice_estado(a, t) >= 0) return erro("estado repetido '%s'", t);
         if (auto_adiciona_estado(a, t) < 0) return erro("mais de %d estados", MAX_EST);
     }
@@ -213,12 +228,13 @@ static int json_le_string(JsonLex *lex) {
         if (c == '\\') {
             lex->pos++;
             c = lex->src[lex->pos];
-            if (!c) return TOK_ERRO;
+            if (!c || c == '\n') return TOK_ERRO;
             if (c == 'n') c = '\n';
             else if (c == 't') c = '\t';
             else if (c == 'r') c = '\r';
         }
-        if (i < (int)sizeof(lex->texto) - 1) lex->texto[i++] = c;
+        if (i >= (int)sizeof(lex->texto) - 1) return TOK_ERRO;
+        lex->texto[i++] = c;
         lex->pos++;
     }
     if (lex->src[lex->pos] != '"') return TOK_ERRO;
@@ -277,7 +293,7 @@ static const char *le_conjunto_json(JsonLex *lex, char lista[][TAM_NOME], int ma
     return NULL;
 }
 
-/* Le lista de palavras-teste (strings de ate TAM_PALAVRA). */
+/* Le lista de palavras-teste (strings de ate TAM_PALAVRA - 1 caracteres). */
 static const char *le_lista_palavras(JsonLex *lex, char lista[][TAM_PALAVRA], int max, int *n) {
     int fecha = (lex->tok == '[') ? ']' : (lex->tok == '{') ? '}' : 0;
     if (!fecha) return erro_linha(lex->tok_linha, "esperado '[' ou '{'");
@@ -286,11 +302,10 @@ static const char *le_lista_palavras(JsonLex *lex, char lista[][TAM_PALAVRA], in
     if (lex->tok == fecha) { json_lex_avanca(lex); return NULL; }
     for (;;) {
         if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperada palavra de teste");
-        if (lista && *n < max && strlen(lex->texto) < TAM_PALAVRA) {
-            strcpy(lista[(*n)++], lex->texto);
-        } else if (!lista) {
-            (*n)++;
-        }
+        if (*n >= max) return erro_linha(lex->tok_linha, "limite de palavras-teste excedido");
+        if (strlen(lex->texto) >= TAM_PALAVRA)
+            return erro_linha(lex->tok_linha, "palavra-teste muito longa (maximo %d caracteres)", TAM_PALAVRA - 1);
+        strcpy(lista[(*n)++], lex->texto);
         json_lex_avanca(lex);
         if (lex->tok == ',') {
             json_lex_avanca(lex);
@@ -301,32 +316,30 @@ static const char *le_lista_palavras(JsonLex *lex, char lista[][TAM_PALAVRA], in
     return NULL;
 }
 
+/* Copia string de transicao verificando tipo e limite de tamanho TAM_NOME. */
+static const char *copia_item_trans(JsonLex *lex, char *dest, const char *msg_tipo) {
+    if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "%s", msg_tipo);
+    if (strlen(lex->texto) >= TAM_NOME)
+        return erro_linha(lex->tok_linha, "elemento muito longo em transicao '%s'", lex->texto);
+    strcpy(dest, lex->texto);
+    json_lex_avanca(lex);
+    return NULL;
+}
+
 /* Le uma transicao individual no formato [origem, destino, simbolo]. */
 static const char *le_uma_transicao(JsonLex *lex, TransicaoJson *t) {
+    const char *err;
     int fecha = (lex->tok == '[') ? ']' : (lex->tok == '{') ? '}' : 0;
     if (!fecha) return erro_linha(lex->tok_linha, "esperado '[' ou '{' para transicao");
     t->linha = lex->tok_linha;
     json_lex_avanca(lex);
-
-    if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperada origem da transicao");
-    strncpy(t->orig, lex->texto, TAM_NOME - 1);
-    t->orig[TAM_NOME - 1] = '\0';
-    json_lex_avanca(lex);
+    if ((err = copia_item_trans(lex, t->orig, "esperada origem da transicao"))) return err;
     if (lex->tok != ',') return erro_linha(lex->tok_linha, "esperada virgula apos origem");
     json_lex_avanca(lex);
-
-    if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperado destino da transicao");
-    strncpy(t->dest, lex->texto, TAM_NOME - 1);
-    t->dest[TAM_NOME - 1] = '\0';
-    json_lex_avanca(lex);
+    if ((err = copia_item_trans(lex, t->dest, "esperado destino da transicao"))) return err;
     if (lex->tok != ',') return erro_linha(lex->tok_linha, "esperada virgula apos destino");
     json_lex_avanca(lex);
-
-    if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperado simbolo da transicao");
-    strncpy(t->simb, lex->texto, TAM_NOME - 1);
-    t->simb[TAM_NOME - 1] = '\0';
-    json_lex_avanca(lex);
-
+    if ((err = copia_item_trans(lex, t->simb, "esperado simbolo da transicao"))) return err;
     if (lex->tok != fecha)
         return erro_linha(lex->tok_linha, "transicao deve ter exatamente 3 elementos [origem, destino, simbolo]");
     json_lex_avanca(lex);
@@ -354,29 +367,35 @@ static const char *le_transicoes_json(JsonLex *lex, TransicaoJson *trans, int ma
     return NULL;
 }
 
+/* Trata um campo ("aceitas" ou "rejeitadas") dentro de palavras-teste. */
+static const char *trata_campo_pt(JsonLex *lex, PalavrasTeste *pt, int *tem_ac, int *tem_rej) {
+    int lch = lex->tok_linha;
+    int eh_ac = strcmp(lex->texto, "aceitas") == 0;
+    int eh_rej = strcmp(lex->texto, "rejeitadas") == 0;
+    if (!eh_ac && !eh_rej)
+        return erro_linha(lch, "chave desconhecida '%s' em palavras-teste", lex->texto);
+    if ((eh_ac && *tem_ac) || (eh_rej && *tem_rej))
+        return erro_linha(lch, "chave repetida '%s' em palavras-teste", lex->texto);
+    json_lex_avanca(lex);
+    if (lex->tok != ':') return erro_linha(lex->tok_linha, "esperado ':' apos chave");
+    json_lex_avanca(lex);
+    if (eh_ac) { *tem_ac = 1; return le_lista_palavras(lex, pt->aceitas, MAX_PALAVRAS, &pt->n_aceitas); }
+    *tem_rej = 1;
+    return le_lista_palavras(lex, pt->rejeitadas, MAX_PALAVRAS, &pt->n_rejeitadas);
+}
+
 /* Le o objeto opcional palavras-teste ("aceitas" e "rejeitadas"). */
 static const char *le_palavras_teste(JsonLex *lex, PalavrasTeste *pt) {
+    int tem_ac = 0, tem_rej = 0;
     if (lex->tok != '{') return erro_linha(lex->tok_linha, "esperado '{' em palavras-teste");
     json_lex_avanca(lex);
-    if (pt) { pt->n_aceitas = 0; pt->n_rejeitadas = 0; }
+    pt->n_aceitas = 0;
+    pt->n_rejeitadas = 0;
     if (lex->tok == '}') { json_lex_avanca(lex); return NULL; }
     for (;;) {
         if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperada chave em palavras-teste");
-        char chave[64];
-        strncpy(chave, lex->texto, sizeof chave - 1);
-        chave[sizeof chave - 1] = '\0';
-        json_lex_avanca(lex);
-        if (lex->tok != ':') return erro_linha(lex->tok_linha, "esperado ':' apos chave");
-        json_lex_avanca(lex);
-
-        const char *err = NULL;
-        if (strcmp(chave, "aceitas") == 0) {
-            err = le_lista_palavras(lex, pt ? pt->aceitas : NULL, MAX_PALAVRAS, pt ? &pt->n_aceitas : &(int){0});
-        } else if (strcmp(chave, "rejeitadas") == 0) {
-            err = le_lista_palavras(lex, pt ? pt->rejeitadas : NULL, MAX_PALAVRAS, pt ? &pt->n_rejeitadas : &(int){0});
-        } else return erro_linha(lex->tok_linha, "chave desconhecida '%s' em palavras-teste", chave);
+        const char *err = trata_campo_pt(lex, pt, &tem_ac, &tem_rej);
         if (err) return err;
-
         if (lex->tok == ',') {
             json_lex_avanca(lex);
             if (lex->tok == '}') { json_lex_avanca(lex); break; }
@@ -390,7 +409,8 @@ static const char *le_palavras_teste(JsonLex *lex, PalavrasTeste *pt) {
 static const char *valida_alfabeto(Automato *a, char alfa[][TAM_NOME], int n, int linha) {
     if (n > MAX_SIM) return erro_linha(linha, "mais de %d simbolos", MAX_SIM);
     for (int i = 0; i < n; i++) {
-        if (strlen(alfa[i]) != 1 || alfa[i][0] == '&')
+        unsigned char c = (unsigned char)alfa[i][0];
+        if (strlen(alfa[i]) != 1 || c == '&' || !char_valido(c) || c >= 128)
             return erro_linha(linha, "simbolo invalido '%s' (use 1 caractere; '&' e reservado para lambda)", alfa[i]);
         if (auto_indice_simbolo(a, alfa[i][0]) >= 0)
             return erro_linha(linha, "simbolo repetido '%s'", alfa[i]);
@@ -404,7 +424,8 @@ static const char *valida_estados(Automato *a, char est[][TAM_NOME], int n, int 
     if (n == 0) return erro_linha(linha, "nenhum estado declarado");
     if (n > MAX_EST) return erro_linha(linha, "mais de %d estados", MAX_EST);
     for (int i = 0; i < n; i++) {
-        if (strlen(est[i]) == 0) return erro_linha(linha, "nome de estado vazio");
+        if (!nome_estado_valido(est[i]))
+            return erro_linha(linha, "nome de estado invalido '%s'", est[i]);
         if (auto_indice_estado(a, est[i]) >= 0) return erro_linha(linha, "estado repetido '%s'", est[i]);
         auto_adiciona_estado(a, est[i]);
     }
@@ -452,44 +473,61 @@ typedef struct {
     char fin[MAX_EST + 2][TAM_NOME];
     TransicaoJson trans[MAX_JSON_TRANS];
     int n_alfa, n_est, n_ini, n_fin, n_trans;
-    int tem_alfa, tem_est, tem_ini, tem_fin, tem_trans;
+    int tem_alfa, tem_est, tem_ini, tem_fin, tem_trans, tem_pt;
     int l_alfa, l_est, l_ini, l_fin;
 } AutomatoTemp;
 
+/* Le um campo de conjunto unico (alfabeto, estados, iniciais ou finais). */
+static const char *le_campo_conj(JsonLex *lex, const char *nome, int lch, int *tem, int *linha,
+                                 char dest[][TAM_NOME], int max, int *n) {
+    if (*tem) return erro_linha(lch, "chave repetida '%s'", nome);
+    *tem = 1;
+    *linha = lch;
+    return le_conjunto_json(lex, dest, max, n);
+}
+
 /* Trata uma chave e seu respectivo valor dentro do objeto de um automato. */
 static const char *trata_campo_json(JsonLex *lex, AutomatoTemp *t, PalavrasTeste *pt) {
-    char chave[64];
+    char chave[TAM_TOKEN];
     int lch = lex->tok_linha;
-    strncpy(chave, lex->texto, sizeof chave - 1);
-    chave[sizeof chave - 1] = '\0';
+    strcpy(chave, lex->texto);
     json_lex_avanca(lex);
     if (lex->tok != ':') return erro_linha(lex->tok_linha, "esperado ':' apos chave");
     json_lex_avanca(lex);
-
-    if (strcmp(chave, "alfabeto") == 0) {
-        if (t->tem_alfa) return erro_linha(lch, "chave repetida 'alfabeto'");
-        t->tem_alfa = 1; t->l_alfa = lch;
-        return le_conjunto_json(lex, t->alfa, MAX_SIM + 1, &t->n_alfa);
-    } else if (strcmp(chave, "estados") == 0) {
-        if (t->tem_est) return erro_linha(lch, "chave repetida 'estados'");
-        t->tem_est = 1; t->l_est = lch;
-        return le_conjunto_json(lex, t->est, MAX_EST + 1, &t->n_est);
-    } else if (strcmp(chave, "estados-iniciais") == 0) {
-        if (t->tem_ini) return erro_linha(lch, "chave repetida 'estados-iniciais'");
-        t->tem_ini = 1; t->l_ini = lch;
-        return le_conjunto_json(lex, t->ini, MAX_EST + 1, &t->n_ini);
-    } else if (strcmp(chave, "estados-finais") == 0) {
-        if (t->tem_fin) return erro_linha(lch, "chave repetida 'estados-finais'");
-        t->tem_fin = 1; t->l_fin = lch;
-        return le_conjunto_json(lex, t->fin, MAX_EST + 1, &t->n_fin);
-    } else if (strcmp(chave, "transicoes") == 0) {
+    if (strcmp(chave, "alfabeto") == 0)
+        return le_campo_conj(lex, chave, lch, &t->tem_alfa, &t->l_alfa, t->alfa, MAX_SIM + 1, &t->n_alfa);
+    if (strcmp(chave, "estados") == 0)
+        return le_campo_conj(lex, chave, lch, &t->tem_est, &t->l_est, t->est, MAX_EST + 1, &t->n_est);
+    if (strcmp(chave, "estados-iniciais") == 0)
+        return le_campo_conj(lex, chave, lch, &t->tem_ini, &t->l_ini, t->ini, MAX_EST + 1, &t->n_ini);
+    if (strcmp(chave, "estados-finais") == 0)
+        return le_campo_conj(lex, chave, lch, &t->tem_fin, &t->l_fin, t->fin, MAX_EST + 1, &t->n_fin);
+    if (strcmp(chave, "transicoes") == 0) {
         if (t->tem_trans) return erro_linha(lch, "chave repetida 'transicoes'");
         t->tem_trans = 1;
         return le_transicoes_json(lex, t->trans, MAX_JSON_TRANS, &t->n_trans);
-    } else if (strcmp(chave, "palavras-teste") == 0) {
+    }
+    if (strcmp(chave, "palavras-teste") == 0) {
+        if (t->tem_pt) return erro_linha(lch, "chave repetida 'palavras-teste'");
+        t->tem_pt = 1;
         return le_palavras_teste(lex, pt);
     }
     return erro_linha(lch, "chave desconhecida '%s' no automato", chave);
+}
+
+/* Verifica chaves obrigatorias e monta a struct Automato a partir dos dados lidos. */
+static const char *monta_automato_json(Automato *a, AutomatoTemp *t, int l_fim) {
+    const char *err;
+    if (!t->tem_alfa) return erro_linha(l_fim, "faltou a chave 'alfabeto'");
+    if (!t->tem_est) return erro_linha(l_fim, "faltou a chave 'estados'");
+    if (!t->tem_ini) return erro_linha(l_fim, "faltou a chave 'estados-iniciais'");
+    if (!t->tem_fin) return erro_linha(l_fim, "faltou a chave 'estados-finais'");
+    if (!t->tem_trans) return erro_linha(l_fim, "faltou a chave 'transicoes'");
+    auto_zera(a);
+    if ((err = valida_alfabeto(a, t->alfa, t->n_alfa, t->l_alfa))) return err;
+    if ((err = valida_estados(a, t->est, t->n_est, t->l_est))) return err;
+    if ((err = valida_iniciais_finais(a, t->ini, t->n_ini, t->l_ini, t->fin, t->n_fin, t->l_fin))) return err;
+    return valida_transicoes(a, t->trans, t->n_trans);
 }
 
 /* Le as chaves de um automato em qualquer ordem e preenche a struct final. */
@@ -511,46 +549,41 @@ static const char *le_automato_json(JsonLex *lex, Automato *a, PalavrasTeste *pt
     }
     json_lex_avanca(lex);
     if (pt) *pt = pt_local;
+    return monta_automato_json(a, &t, lex->tok_linha);
+}
 
-    if (!t.tem_alfa) return erro_linha(lex->tok_linha, "faltou a chave 'alfabeto'");
-    if (!t.tem_est) return erro_linha(lex->tok_linha, "faltou a chave 'estados'");
-    if (!t.tem_ini) return erro_linha(lex->tok_linha, "faltou a chave 'estados-iniciais'");
-    if (!t.tem_fin) return erro_linha(lex->tok_linha, "faltou a chave 'estados-finais'");
-    if (!t.tem_trans) return erro_linha(lex->tok_linha, "faltou a chave 'transicoes'");
-
-    auto_zera(a);
-    const char *err;
-    if ((err = valida_alfabeto(a, t.alfa, t.n_alfa, t.l_alfa))) return err;
-    if ((err = valida_estados(a, t.est, t.n_est, t.l_est))) return err;
-    if ((err = valida_iniciais_finais(a, t.ini, t.n_ini, t.l_ini, t.fin, t.n_fin, t.l_fin))) return err;
-    return valida_transicoes(a, t.trans, t.n_trans);
+/* Le um par "nome": {automato} na raiz do JSON, rejeitando chaves duplicadas. */
+static const char *le_entrada_raiz(JsonLex *lex, Automato *lista, char nomes[][TAM_AUTO_NOME],
+                                   char vistos[][TAM_AUTO_NOME], PalavrasTeste *testes, int max, int *n) {
+    int lch = lex->tok_linha;
+    if (lex->tok != TOK_STRING) return erro_linha(lch, "esperado nome do automato");
+    if (strlen(lex->texto) == 0 || strlen(lex->texto) >= TAM_AUTO_NOME)
+        return erro_linha(lch, "nome de automato invalido ou muito longo '%s'", lex->texto);
+    for (int i = 0; i < *n; i++)
+        if (strcmp(vistos[i], lex->texto) == 0)
+            return erro_linha(lch, "automato repetido '%s'", lex->texto);
+    if (*n >= max || *n >= MAX_EST) return erro_linha(lch, "limite de automatos no arquivo excedido");
+    strcpy(vistos[*n], lex->texto);
+    json_lex_avanca(lex);
+    if (lex->tok != ':') return erro_linha(lex->tok_linha, "esperado ':' apos nome do automato");
+    json_lex_avanca(lex);
+    const char *err = le_automato_json(lex, &lista[*n], testes ? &testes[*n] : NULL);
+    if (err) return err;
+    if (nomes) strcpy(nomes[*n], vistos[*n]);
+    (*n)++;
+    return NULL;
 }
 
 /* Processa o objeto raiz do JSON carregando todos os automatos declarados. */
 static const char *processa_raiz_json(JsonLex *lex, Automato *lista, char nomes[][TAM_AUTO_NOME],
                                       PalavrasTeste *testes, int max, int *n) {
+    static char vistos[MAX_EST][TAM_AUTO_NOME];
     if (lex->tok != '{') return erro_linha(lex->tok_linha, "JSON deve comecar com '{'");
     json_lex_avanca(lex);
     *n = 0;
     while (lex->tok != '}' && lex->tok != TOK_FIM) {
-        if (lex->tok != TOK_STRING) return erro_linha(lex->tok_linha, "esperado nome do automato");
-        char nome[TAM_AUTO_NOME];
-        strncpy(nome, lex->texto, sizeof nome - 1);
-        nome[sizeof nome - 1] = '\0';
-        json_lex_avanca(lex);
-        if (lex->tok != ':') return erro_linha(lex->tok_linha, "esperado ':' apos nome do automato");
-        json_lex_avanca(lex);
-
-        if (*n >= max) return erro_linha(lex->tok_linha, "limite de automatos no arquivo excedido");
-        Automato *a = &lista[*n];
-        PalavrasTeste *pt = testes ? &testes[*n] : NULL;
-        const char *err = le_automato_json(lex, a, pt);
+        const char *err = le_entrada_raiz(lex, lista, nomes, vistos, testes, max, n);
         if (err) return err;
-        if (nomes) {
-            strncpy(nomes[*n], nome, TAM_AUTO_NOME - 1);
-            nomes[*n][TAM_AUTO_NOME - 1] = '\0';
-        }
-        (*n)++;
         if (lex->tok == ',') {
             json_lex_avanca(lex);
             if (lex->tok == '}') break;
@@ -563,16 +596,14 @@ static const char *processa_raiz_json(JsonLex *lex, Automato *lista, char nomes[
     return NULL;
 }
 
-/* Leitura de arquivo .json preenchendo lista de automatos e palavras-teste. */
-static int auto_le_json(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
-                        PalavrasTeste *testes, int max, int *n) {
-    static char buf[2 * 1024 * 1024];
+/* Carrega todo o conteudo de um arquivo para o buffer em memoria. */
+static int carrega_buffer_json(const char *arq, char *buf, size_t tam) {
     FILE *f = fopen(arq, "rb");
     if (!f) {
         fprintf(stderr, "%s: nao foi possivel abrir o arquivo\n", arq);
         return 1;
     }
-    size_t lidos = fread(buf, 1, sizeof(buf) - 1, f);
+    size_t lidos = fread(buf, 1, tam - 1, f);
     if (!feof(f)) {
         fclose(f);
         fprintf(stderr, "%s: arquivo muito grande\n", arq);
@@ -580,13 +611,19 @@ static int auto_le_json(const char *arq, Automato *lista, char nomes[][TAM_AUTO_
     }
     buf[lidos] = '\0';
     fclose(f);
-
     if (lidos == 0) {
         fprintf(stderr, "%s: arquivo vazio\n", arq);
         return 1;
     }
+    return 0;
+}
 
+/* Leitura de arquivo .json preenchendo lista de automatos e palavras-teste. */
+static int auto_le_json(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
+                        PalavrasTeste *testes, int max, int *n) {
+    static char buf[2 * 1024 * 1024];
     JsonLex lex;
+    if (carrega_buffer_json(arq, buf, sizeof buf) != 0) return 1;
     json_lex_init(&lex, buf);
     const char *err = processa_raiz_json(&lex, lista, nomes, testes, max, n);
     if (err) {
@@ -604,9 +641,11 @@ static int auto_le_json(const char *arq, Automato *lista, char nomes[][TAM_AUTO_
 int auto_le(const char *arq, Automato *a) {
     const char *ext = strrchr(arq, '.');
     if (ext && strcmp(ext, ".json") == 0) {
+        static Automato lista[MAX_EST];
         int n = 0;
-        char nomes[1][TAM_AUTO_NOME];
-        return auto_le_json(arq, a, nomes, NULL, 1, &n);
+        if (auto_le_json(arq, lista, NULL, NULL, MAX_EST, &n) != 0) return 1;
+        *a = lista[0];
+        return 0;
     }
     return auto_le_txt(arq, a);
 }
