@@ -1,60 +1,19 @@
 /* Testes de src/minimiza.c (issues #11, #12 e #13: afd_completa, afd_remove_inalcancaveis, afd_minimiza, afd_complemento). */
 #include <string.h>
 #include "teste.h"
+#include "equiv.h"
 #include "io.h"
 #include "minimiza.h"
+#include "simula.h"
 
 #define TAM_MAX 8   /* compara todas as palavras de tamanho 0..8 */
 
-/* Simulacao de referencia de um AFD (completa ou incompleta) para o oraculo local. */
-static int aceita_afd_ref(const Automato *a, const char *w) {
-    int q = conj_primeiro(a->ini);
-    for (; *w; w++) {
-        int s = auto_indice_simbolo(a, *w);
-        if (s < 0 || a->delta[q][s] == CONJ_VAZIO) return 0;
-        q = conj_primeiro(a->delta[q][s]);
-    }
-    return CONJ_TEM(a->fin, q) != 0;
-}
-
-/* x e y aceitam exatamente as mesmas palavras de tamanho pos..TAM_MAX? */
-static int mesma_linguagem(const Automato *x, const Automato *y, char *w, int pos) {
-    w[pos] = '\0';
-    if (aceita_afd_ref(x, w) != aceita_afd_ref(y, w)) {
-        printf("  difere na palavra \"%s\"\n", w);
-        return 0;
-    }
-    if (pos == TAM_MAX) return 1;
-    for (int s = 0; s < x->n_sim; s++) {
-        w[pos] = x->alfa[s];
-        if (!mesma_linguagem(x, y, w, pos + 1)) return 0;
-    }
-    return 1;
-}
-
-static int equivalentes(const Automato *x, const Automato *y) {
-    char w[TAM_MAX + 1];
-    return mesma_linguagem(x, y, w, 0);
-}
-
-/* w pertence a comp se e somente se w nao pertence a orig, para todo |w| <= TAM_MAX. */
-static int linguagem_complementar(const Automato *orig, const Automato *comp, char *w, int pos) {
-    w[pos] = '\0';
-    if (aceita_afd_ref(comp, w) != !aceita_afd_ref(orig, w)) {
-        printf("  complemento falhou na palavra \"%s\"\n", w);
-        return 0;
-    }
-    if (pos == TAM_MAX) return 1;
-    for (int s = 0; s < orig->n_sim; s++) {
-        w[pos] = orig->alfa[s];
-        if (!linguagem_complementar(orig, comp, w, pos + 1)) return 0;
-    }
-    return 1;
+static int mesma_linguagem(const Automato *x, const Automato *y) {
+    return equivalentes(x, y, TAM_MAX, NULL) == 1;
 }
 
 static int eh_complemento(const Automato *orig, const Automato *comp) {
-    char w[TAM_MAX + 1];
-    return linguagem_complementar(orig, comp, w, 0);
+    return propriedade_complemento(orig, comp, TAM_MAX, NULL) == 1;
 }
 
 /* AFD ja completo deve sair inalterado (mesmos estados, finais e transicoes). */
@@ -75,7 +34,7 @@ static void testa_ja_completo(void) {
     CHECA(auto_e_completo(&out));
     CHECA(out.n_est == 2 && out.ini == in.ini && out.fin == in.fin);
     CHECA(memcmp(out.delta, in.delta, sizeof in.delta) == 0);
-    CHECA(equivalentes(&in, &out));
+    CHECA(mesma_linguagem(&in, &out));
 }
 
 /* AFD sem nenhuma transicao: cria estado "morto" e aponta tudo para ele. */
@@ -95,7 +54,7 @@ static void testa_sem_transicoes_e_colisao(void) {
     for (int q = 0; q < 3; q++)
         for (int s = 0; s < 2; s++)
             CHECA(out.delta[q][s] == CONJ_UNITARIO(2));
-    CHECA(equivalentes(&in, &out));
+    CHECA(mesma_linguagem(&in, &out));
 }
 
 /* AFD com 64 estados incompleto ou entrada nao-AFD: retorna erro sem crash. */
@@ -137,7 +96,7 @@ static void testa_remove_inalcancaveis(void) {
     CHECA(afd_remove_inalcancaveis(&in, &out) == 0);
     CHECA(out.n_est == 2 && strcmp(out.nome[0], "q0") == 0 && strcmp(out.nome[1], "q2") == 0);
     CHECA(out.ini == CONJ_UNITARIO(0) && out.fin == CONJ_UNITARIO(1));
-    CHECA(equivalentes(&in, &out));
+    CHECA(mesma_linguagem(&in, &out));
     CHECA(afd_remove_inalcancaveis(&out, &out2) == 0);  /* tudo alcancavel -> inalterado */
     CHECA(out2.n_est == out.n_est && memcmp(out2.delta, out.delta, sizeof out.delta) == 0);
 }
@@ -153,7 +112,7 @@ static void testa_complemento_incompleto_e_duplo(void) {
     CHECA(CONJ_TEM(comp.fin, 3) && !CONJ_TEM(comp.fin, 2));
     CHECA(eh_complemento(&in, &comp));
     CHECA(afd_complemento(&comp, &comp2) == 0);
-    CHECA(equivalentes(&in, &comp2));
+    CHECA(mesma_linguagem(&in, &comp2));
 }
 
 /* AFD que aceita nada -> complemento aceita tudo (incluindo vazia) e vice-versa. */
@@ -166,7 +125,7 @@ static void testa_complemento_tudo_e_nada(void) {
     nada.ini = CONJ_UNITARIO(0);
     nada.fin = CONJ_VAZIO;                      /* aceita nada */
     CHECA(afd_complemento(&nada, &tudo) == 0);
-    CHECA(aceita_afd_ref(&tudo, ""));           /* aceita palavra vazia */
+    CHECA(aceita(&tudo, ""));                   /* aceita palavra vazia */
     CHECA(eh_complemento(&nada, &tudo));
     CHECA(afd_complemento(&tudo, &nada2) == 0); /* tudo -> complemento aceita nada */
     CHECA(nada2.fin == CONJ_VAZIO);
@@ -200,14 +159,14 @@ static void testa_minimiza_classicos(void) {
     CHECA(afd_minimiza(&in, &min) == 0);
     CHECA(auto_e_afd(&min) && auto_e_completo(&min));
     CHECA(min.n_est == 5 && strcmp(min.nome[0], "{A,E}") == 0 && strcmp(min.nome[1], "{B,H}") == 0);
-    CHECA(equivalentes(&in, &min));
+    CHECA(mesma_linguagem(&in, &min));
     CHECA(afd_minimiza(&min, &min2) == 0);
     CHECA(min2.n_est == min.n_est && memcmp(min2.delta, min.delta, sizeof min.delta) == 0);
 
     CHECA(auto_le("exemplos/min_6estados.txt", &in) == 0);
     CHECA(afd_minimiza(&in, &min) == 0);
     CHECA(min.n_est == 3 && strcmp(min.nome[0], "{q0,q1}") == 0 && strcmp(min.nome[1], "{q2,q3,q4}") == 0);
-    CHECA(equivalentes(&in, &min));
+    CHECA(mesma_linguagem(&in, &min));
 
     auto_zera(&in);
     auto_adiciona_simbolo(&in, 'a');
@@ -216,7 +175,7 @@ static void testa_minimiza_classicos(void) {
     in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(2);
     for (int i = 0; i < 4; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % 4);
     CHECA(afd_minimiza(&in, &min) == 0);
-    CHECA(min.n_est == 2 && equivalentes(&in, &min));
+    CHECA(min.n_est == 2 && mesma_linguagem(&in, &min));
 }
 
 /* Casos extremos da minimizacao: ja minimo, sem finais, todos finais, nomes longos e erro nao-AFD. */
@@ -234,10 +193,10 @@ static void testa_minimiza_extremos(void) {
     in.ini = CONJ_UNITARIO(0);
     in.fin = conj_todos(4);                     /* todos finais e completos -> 1 estado */
     CHECA(afd_minimiza(&in, &min) == 0);
-    CHECA(min.n_est == 1 && min.fin == CONJ_UNITARIO(0) && equivalentes(&in, &min));
+    CHECA(min.n_est == 1 && min.fin == CONJ_UNITARIO(0) && mesma_linguagem(&in, &min));
     in.fin = CONJ_VAZIO;                        /* sem finais -> 1 estado nao-final */
     CHECA(afd_minimiza(&in, &min) == 0);
-    CHECA(min.n_est == 1 && min.fin == CONJ_VAZIO && equivalentes(&in, &min));
+    CHECA(min.n_est == 1 && min.fin == CONJ_VAZIO && mesma_linguagem(&in, &min));
     in.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
     fprintf(stderr, "(o erro abaixo de nao-AFD em afd_minimiza e esperado)\n");
     CHECA(afd_minimiza(&in, &min) != 0);
