@@ -19,11 +19,21 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 
 ## Compilar e testar
 ```
-make          # gera bin/lfa  (-std=c99 -Wall -Wextra -pedantic -Werror)
-make test     # roda tests/run_tests.sh
+make          # gera bin/lfa e bin/equiv (-std=c99 -Wall -Wextra -pedantic -Werror)
+make test     # roda tests/run_tests.sh (testes em C, oraculo e menu)
 make asan     # build com AddressSanitizer/UBSan
 make valgrind # verifica vazamentos
 ```
+
+### Oráculo de equivalência por força bruta (`bin/equiv`)
+Compara dois autômatos testando todas as palavras de tamanho `0..N` (`N = 8` por padrão, abortando se $|\Sigma|^N > 5$ milhões) sobre a união dos alfabetos, além de validar e cruzar as `"palavras-teste"` declaradas em arquivos `.json`:
+```sh
+bin/equiv orig.txt min.txt [N]                          # compara dois arquivos (.txt ou .json)
+bin/equiv arq.json:automato1 arq.json:automato2 [N]     # seleciona autômato pelo nome no JSON
+bin/equiv exemplos/varios_automatos.json afn_exemplo afd_par_a [N]  # dois autômatos do mesmo JSON
+```
+- Sai com código `0` se equivalentes, `1` se encontrar contraexemplo (imprimindo a menor palavra que difere), `2` em caso de erro/limite excedido ou `3` se uma palavra-teste do JSON for inconsistente.
+- Nos testes em C (`#include "equiv.h"`), estão disponíveis `equivalentes()`, `equivalentes_com_testes()`, `propriedade_uniao()`, `propriedade_intersecao()`, `propriedade_subtracao()` e `propriedade_complemento()`.
 
 ## Formato de arquivo de entrada (JSON — formato principal)
 
