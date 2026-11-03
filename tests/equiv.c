@@ -35,8 +35,8 @@ static int excede_limite(int n_sim, int tam_max) {
     for (int i = 0; i < tam_max; i++) {
         pot *= (unsigned long long)n_sim;
         if (pot > EQUIV_MAX_PALAVRAS) {
-            fprintf(stderr, "equiv: abortado (|Sigma|^%d = %llu > %llu)\n",
-                    tam_max, pot, EQUIV_MAX_PALAVRAS);
+            fprintf(stderr, "equiv: abortado (|Sigma|^N > %llu, |Sigma|=%d, N=%d)\n",
+                    EQUIV_MAX_PALAVRAS, n_sim, tam_max);
             return 1;
         }
     }
@@ -107,18 +107,21 @@ int propriedade_complemento(const Automato *orig, const Automato *comp,
 /* Verifica se w pertence a U sse w pertence a A ou w pertence a B (0..tam_max). */
 int propriedade_uniao(const Automato *a, const Automato *b, const Automato *u,
                       int tam_max, char *contraexemplo) {
+    if (!a || !b || !u) return -1;
     return propriedade(a, b, u, pred_ou, tam_max, contraexemplo);
 }
 
 /* Verifica se w pertence a Inter sse w pertence a A e w pertence a B (0..tam_max). */
 int propriedade_intersecao(const Automato *a, const Automato *b, const Automato *inter,
                            int tam_max, char *contraexemplo) {
+    if (!a || !b || !inter) return -1;
     return propriedade(a, b, inter, pred_e, tam_max, contraexemplo);
 }
 
 /* Verifica se w pertence a Sub sse w pertence a A e w nao pertence a B (0..tam_max). */
 int propriedade_subtracao(const Automato *a, const Automato *b, const Automato *sub,
                           int tam_max, char *contraexemplo) {
+    if (!a || !b || !sub) return -1;
     return propriedade(a, b, sub, pred_menos, tam_max, contraexemplo);
 }
 
@@ -205,23 +208,51 @@ static int le_tam_max(const char *s, int *tam_max) {
     return 1;
 }
 
+/* Verifica se a string termina com o sufixo informado. */
+static int termina_com(const char *s, const char *sufixo) {
+    size_t ls, lx;
+    if (!s || !sufixo) return 0;
+    ls = strlen(s);
+    lx = strlen(sufixo);
+    return ls >= lx && strcmp(s + ls - lx, sufixo) == 0;
+}
+
 /* Processa os argumentos da linha de comando e carrega os dois automatos A e B. */
 static int processa_cli(int argc, char **argv, Automato *a, PalavrasTeste *ta,
                         Automato *b, PalavrasTeste *tb, int *tam_max) {
     *tam_max = EQUIV_TAM_PADRAO;
     if (argc == 3)
         return carrega_arg(argv[1], a, ta) == 0 && carrega_arg(argv[2], b, tb) == 0;
-    if (argc == 4 && le_tam_max(argv[3], tam_max))
-        return carrega_arg(argv[1], a, ta) == 0 && carrega_arg(argv[2], b, tb) == 0;
-    if (argc == 4 && !strchr(argv[2], '.') && !strchr(argv[2], '/') && !strchr(argv[2], ':'))
+    if (argc == 4 && termina_com(argv[1], ".json") && !strchr(argv[1], ':') &&
+        !strchr(argv[2], '.') && !strchr(argv[2], '/') && !strchr(argv[2], ':'))
         return carrega_spec(argv[1], argv[2], a, ta) == 0 &&
                carrega_spec(argv[1], argv[3], b, tb) == 0;
+    if (argc == 4 && le_tam_max(argv[3], tam_max))
+        return carrega_arg(argv[1], a, ta) == 0 && carrega_arg(argv[2], b, tb) == 0;
     if (argc == 5 && le_tam_max(argv[4], tam_max))
         return carrega_spec(argv[1], argv[2], a, ta) == 0 &&
                carrega_spec(argv[1], argv[3], b, tb) == 0;
     fprintf(stderr, "uso: bin/equiv <a.txt|a.json[:nome]> <b.txt|b.json[:nome]> [N]\n"
                     "     bin/equiv <arquivo.json> <automato1> <automato2> [N]\n");
     return 0;
+}
+
+/* Identifica o resultado esperado no JSON para a palavra-teste inconsistente. */
+static const char *esperado_no_json(const PalavrasTeste *ta, const PalavrasTeste *tb,
+                                    const char *w, int ra) {
+    if (ta) {
+        for (int i = 0; i < ta->n_aceitas; i++)
+            if (strcmp(ta->aceitas[i], w) == 0) return "ACEITA";
+        for (int i = 0; i < ta->n_rejeitadas; i++)
+            if (strcmp(ta->rejeitadas[i], w) == 0) return "REJEITA";
+    }
+    if (tb) {
+        for (int i = 0; i < tb->n_aceitas; i++)
+            if (strcmp(tb->aceitas[i], w) == 0) return "ACEITA";
+        for (int i = 0; i < tb->n_rejeitadas; i++)
+            if (strcmp(tb->rejeitadas[i], w) == 0) return "REJEITA";
+    }
+    return ra ? "REJEITA" : "ACEITA";
 }
 
 /* Ponto de entrada do utilitario bin/equiv: compara dois automatos e imprime contraexemplo. */
@@ -234,9 +265,19 @@ int main(int argc, char **argv) {
     r = equivalentes_com_testes(&a, &ta, &b, &tb, tam_max, contra);
     if (r < 0) return 2;
     if (r == 0) {
+        int ra = aceita(&a, contra);
+        int rb = aceita(&b, contra);
+        if (ra == rb) {
+            printf("PALAVRA-TESTE INCONSISTENTE: \"%s\" (A=%s, B=%s, esperado no JSON=%s)\n",
+                   contra,
+                   ra ? "ACEITA" : "REJEITA",
+                   rb ? "ACEITA" : "REJEITA",
+                   esperado_no_json(&ta, &tb, contra, ra));
+            return 3;
+        }
         printf("DIFERENTES: contraexemplo \"%s\" (A=%s, B=%s)\n", contra,
-               aceita(&a, contra) ? "ACEITA" : "REJEITA",
-               aceita(&b, contra) ? "ACEITA" : "REJEITA");
+               ra ? "ACEITA" : "REJEITA",
+               rb ? "ACEITA" : "REJEITA");
         return 1;
     }
     printf("EQUIVALENTES (tamanho 0..%d)\n", tam_max);

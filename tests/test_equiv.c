@@ -148,6 +148,17 @@ static void testa_propriedades_operacoes(void) {
     CHECA(propriedade_subtracao(&a, &b, &errado, 8, contra) == 0 && strcmp(contra, "") == 0);
     errado = comp; errado.fin ^= CONJ_UNITARIO(0);
     CHECA(propriedade_complemento(&a, &errado, 8, contra) == 0 && strcmp(contra, "") == 0);
+
+    /* Garante que argumentos obrigatorios NULL (inclusive b) retornam -1 conforme equiv.h */
+    CHECA(propriedade_uniao(NULL, &b, &u, 8, contra) == -1);
+    CHECA(propriedade_uniao(&a, NULL, &u, 8, contra) == -1);
+    CHECA(propriedade_uniao(&a, &b, NULL, 8, contra) == -1);
+    CHECA(propriedade_intersecao(NULL, &b, &inter, 8, contra) == -1);
+    CHECA(propriedade_intersecao(&a, NULL, &inter, 8, contra) == -1);
+    CHECA(propriedade_intersecao(&a, &b, NULL, 8, contra) == -1);
+    CHECA(propriedade_subtracao(NULL, &b, &sub, 8, contra) == -1);
+    CHECA(propriedade_subtracao(&a, NULL, &sub, 8, contra) == -1);
+    CHECA(propriedade_subtracao(&a, &b, NULL, 8, contra) == -1);
 }
 
 /* Testa validacao cruzada com as palavras-teste embutidas no formato JSON. */
@@ -168,6 +179,7 @@ static void testa_json_e_palavras_teste(void) {
     strcpy(pt_ruim.aceitas[0], "bbb");  /* "bbb" e rejeitada pelo automato */
     CHECA(valida_palavras_teste(&autos[0], &pt_ruim, contra) == 0 && strcmp(contra, "bbb") == 0);
     CHECA(equivalentes_com_testes(&autos[0], &pt_ruim, &afd, NULL, 8, contra) == 0);
+    CHECA(aceita(&autos[0], contra) == aceita(&afd, contra));
 }
 
 /* Testa o limite de seguranca (|Sigma|^N > 5 milhoes) e parametros invalidos. */
