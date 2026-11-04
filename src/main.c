@@ -20,6 +20,10 @@
 #define MAX_LISTA 32    /* automatos guardados no menu */
 #define TAM_ENTRADA 256 /* linha digitada pelo usuario */
 
+/* Uniao/intersecao/subtracao (produto.c, issues #16/#17) ainda sao stubs.
+ * Mude para 1 quando afd_uniao/afd_intersecao/afd_subtracao estiverem prontas. */
+#define PRODUTO_PRONTO 0
+
 typedef int (*Unaria)(const Automato *in, Automato *out);
 typedef int (*Binaria)(const Automato *a, const Automato *b, Automato *out);
 
@@ -183,6 +187,10 @@ static void op_binaria(const char *nome, Binaria f) {
     char de[TAM_ENTRADA];
     Automato r;
     int a, b;
+    if (!PRODUTO_PRONTO) {
+        printf("%s: ainda nao implementado (issues #16/#17). Use as demais opcoes.\n", nome);
+        return;
+    }
     if (lista_cheia() || !lista_pronta() || (a = escolhe("A ")) < 0 || (b = escolhe("B ")) < 0) return;
     if (!exige_afd(a) || !exige_afd(b)) return;
     if (f(&lista[a], &lista[b], &r) != 0) {
