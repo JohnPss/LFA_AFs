@@ -124,7 +124,7 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/
 - Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
 - Ao carregar um arquivo JSON (opção 1), **todos os autômatos contidos no arquivo** são inseridos na lista de uma só vez.
 - A opção `P` (ou a subopção `p` dentro de `T) Testar palavras`, que oferece `(t/a/p)` para terminal, arquivo ou palavras-teste) executa automaticamente as palavras-teste (`aceitas` e `rejeitadas`) associadas ao autômato, mostrando esperado vs obtido.
-- Ao exportar, o formato sai da extensão do arquivo de saída: `.json` (formato principal, reimportável), `.txt` (legado, reimportável), `.dot` (Graphviz) ou `.jff` (JFLAP).
+- Ao exportar, informe primeiro um nome sem ponto ou extensão (por exemplo, `bin/resultado`) e depois escolha `[1] JSON`, `[2] TXT`, `[3] DOT` ou `[4] JFF`. O programa acrescenta a extensão: `bin/resultado` com `[2]` vira `bin/resultado.txt`. Nomes como `.txt` ou `resultado.txt` são recusados. `.json` e `.txt` são reimportáveis; `.dot` é para Graphviz e `.jff` para JFLAP.
 - Entrada inválida só gera um aviso. Ctrl-D encerra.
 
 Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.

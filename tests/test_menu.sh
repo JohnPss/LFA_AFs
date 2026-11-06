@@ -25,7 +25,7 @@ menu() {
 
 # 1) Fluxo: carregar -> item 1 -> item 2 -> item 3 -> exportar .txt -> reabrir o exportado.
 rm -f bin/test_menu.txt
-menu 1 exemplos/multi_inicial.txt  2 0 n  3 1 n  4 2 s bin/test_menu.txt  L  0
+menu 1 exemplos/multi_inicial.txt  2 0 n  3 1 n  4 2 s bin/test_menu 2  L  0
 tem "[0] varios iniciais   4 estados  exemplos/multi_inicial.txt"
 tem "[1] AFN-lambda        5 estados  multi_ini_para_afnlambda([0])"
 tem "[2] AFN               5 estados  afnlambda_para_afn([1])"
@@ -35,7 +35,7 @@ $RUNNER "$LFA" --mostra bin/test_menu.txt > /dev/null 2>&1 || { echo "  FALHOU t
 
 # 2) Fluxo JSON: carregar JSON -> executar palavras-teste (P) -> exportar .json -> reabrir.
 rm -f bin/test_menu.json
-menu 1 exemplos/quadro_exemplo.json  P 0  E 0 bin/test_menu.json  0
+menu 1 exemplos/quadro_exemplo.json  P 0  E 0 bin/test_menu 1  0
 tem "[0] AFN-lambda        3 estados  automato1"
 tem "Palavra \"abab\": esperado ACEITA, obtido ACEITA [OK]"
 tem "Palavra \"abb\": esperado REJEITA, obtido REJEITA [OK]"
@@ -46,22 +46,37 @@ $RUNNER "$LFA" --mostra bin/test_menu.json > /dev/null 2>&1 || { echo "  FALHOU 
 # 3) Entradas invalidas: avisam e o menu continua.
 longa=$(awk 'BEGIN { while (i++ < 600) printf "a" }')
 menu x 99 "" 5  1 exemplos/afn_exemplo.txt  5 abc  5 -1  5 99999999999999999999  5 0 \
-     "$longa"  1 nao_existe.txt  E 0 saida.pdf  " m "  0  0
+     "$longa"  1 nao_existe.txt  " m "  0  0
 tem "Opcao invalida."
 tem "Lista vazia: carregue um automato com a opcao 1."
 tem "Indice invalido."
 tem "[0] nao e AFD (AFN). Converta antes com a opcao 4 (AFN -> AFD)."
 tem "nao_existe.txt: nao foi possivel abrir o arquivo"
-tem "Use um nome terminado em .json, .txt, .dot ou .jff."
 tem "[0] AFN - exemplos/afn_exemplo.txt"
 
-# 4) Lista cheia: a 33a carga avisa antes, em vez de perder o automato.
+# 4) Exportacao: nome antes do formato e rejeicao de nomes ocultos/extensoes.
+rm -f bin/test_menu_nome.txt bin/test_menu_grafo.dot bin/test_menu_jflap.jff bin/.txt
+menu 1 exemplos/afn_exemplo.txt  E 0 bin/.txt saida.txt bin/test_menu_nome 9 2 \
+     E 0 bin/test_menu_grafo 3  E 0 bin/test_menu_jflap 4  0
+tem "Nome invalido. Informe um nome sem ponto ou extensao"
+tem "[1] JSON (.json)"
+tem "[2] Texto (.txt)"
+tem "[3] Graphviz (.dot)"
+tem "[4] JFLAP (.jff)"
+tem "Escolha 1, 2, 3 ou 4."
+tem "Salvo em bin/test_menu_nome.txt"
+tem "Salvo em bin/test_menu_grafo.dot"
+tem "Salvo em bin/test_menu_jflap.jff"
+[ ! -e bin/.txt ] || { echo "  FALHOU tests/test_menu.sh: criou bin/.txt"; falhou=1; }
+$RUNNER "$LFA" --mostra bin/test_menu_nome.txt > /dev/null 2>&1 || { echo "  FALHOU tests/test_menu.sh: o .txt nao reabre"; falhou=1; }
+
+# 5) Lista cheia: a 33a carga avisa antes, em vez de perder o automato.
 cheia=$(awk 'BEGIN { for (i = 0; i < 33; i++) print "1\nexemplos/afn_exemplo.txt" }')
 menu $cheia 0
 tem "[31] AFN"
 tem "Lista cheia (32 automatos)."
 
-# 5) Fim da entrada (Ctrl-D) no menu ou no meio de uma pergunta encerra, sem laco infinito.
+# 6) Fim da entrada (Ctrl-D) no menu ou no meio de uma pergunta encerra, sem laco infinito.
 menu
 menu 1
 menu 1 exemplos/afn_exemplo.txt 4
