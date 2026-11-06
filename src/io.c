@@ -20,7 +20,7 @@
 #include "io.h"
 
 #define TAM_LINHA      4096
-#define TAM_CELULA     (MAX_EST * (TAM_NOME + 1) + 3)
+#define TAM_CELULA     (MAX_EST * (2 * TAM_NOME + 2) + 3)
 #define TAM_TOKEN      512
 #define MAX_JSON_TRANS 8192
 #define SEPARA         " \t"
@@ -675,13 +675,25 @@ int auto_le_arquivo(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME
 
 /* ---------- impressao ---------- */
 
-/* Texto de um conjunto: "-" se vazio, "q1" se unitario, "{q0,q1}" se varios. */
+/* Acrescenta espaco depois de cada virgula somente na exibicao do nome. */
+static void nome_texto(const char *origem, char destino[2 * TAM_NOME]) {
+    int i = 0;
+    for (const char *p = origem; *p; p++) {
+        destino[i++] = *p;
+        if (*p == ',' && p[1] != ' ') destino[i++] = ' ';
+    }
+    destino[i] = '\0';
+}
+
+/* Texto de um conjunto: "-" se vazio, "q1" se unitario, "{q0; q1}" se varios. */
 static void conj_texto(const Automato *a, Conj c, char *buf) {
+    char nome[2 * TAM_NOME];
     int n = conj_conta(c), varios = n > 1;
     strcpy(buf, n == 0 ? "-" : varios ? "{" : "");
     for (int q = 0; q < a->n_est; q++)
         if (CONJ_TEM(c, q)) {
-            strcat(buf, a->nome[q]);
+            nome_texto(a->nome[q], nome);
+            strcat(buf, nome);
             if (--n > 0) strcat(buf, "; ");
         }
     if (varios) strcat(buf, "}");
@@ -699,10 +711,12 @@ static int mostra_coluna(const Automato *a, int s) {
 /* Mede cada coluna separadamente para manter a tabela compacta e alinhada. */
 static void larguras(const Automato *a, int *estado, int col[MAX_SIM + 1]) {
     char cel[TAM_CELULA];
+    char nome[2 * TAM_NOME];
     *estado = 6;
     for (int s = 0; s <= LAMBDA; s++) col[s] = 1;
     for (int q = 0; q < a->n_est; q++) {
-        if ((int)strlen(a->nome[q]) > *estado) *estado = (int)strlen(a->nome[q]);
+        nome_texto(a->nome[q], nome);
+        if ((int)strlen(nome) > *estado) *estado = (int)strlen(nome);
         for (int s = 0; s <= LAMBDA; s++) {
             if (!mostra_coluna(a, s)) continue;
             conj_texto(a, a->delta[q][s], cel);
@@ -733,8 +747,10 @@ static void imprime_cabecalho(const Automato *a, int estado, const int col[MAX_S
 /* Uma linha mostra inicial e final sem depender de simbolos no nome. */
 static void imprime_linha(const Automato *a, int q, int estado, const int col[MAX_SIM + 1]) {
     char cel[TAM_CELULA];
+    char nome[2 * TAM_NOME];
     int ini = (int)CONJ_TEM(a->ini, q), fin = (int)CONJ_TEM(a->fin, q);
-    printf("%-*s | %-7s | %-5s", estado, a->nome[q], ini ? "sim" : "nao", fin ? "sim" : "nao");
+    nome_texto(a->nome[q], nome);
+    printf("%-*s | %-7s | %-5s", estado, nome, ini ? "sim" : "nao", fin ? "sim" : "nao");
     for (int s = 0; s <= LAMBDA; s++) {
         if (!mostra_coluna(a, s)) continue;
         conj_texto(a, a->delta[q][s], cel);
@@ -757,5 +773,6 @@ void auto_imprime(const Automato *a) {
     printf("Finais:   %s\n\n", cel);
     imprime_cabecalho(a, estado, col);
     for (int q = 0; q < a->n_est; q++) imprime_linha(a, q, estado, col);
+    putchar('\n');
     puts("(& = lambda; - = sem transicao)");
 }
