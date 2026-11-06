@@ -1,0 +1,10 @@
+# B: palavras sobre {a,b} terminadas em b.
+alfabeto: a b
+estados: nao_b fim_b
+iniciais: nao_b
+finais: fim_b
+transicoes:
+nao_b a nao_b
+nao_b b fim_b
+fim_b a nao_b
+fim_b b fim_b

@@ -129,6 +129,10 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/
 
 Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.
 
+## Base do produto cartesiano (#16)
+
+`exemplos/op_a.txt` e `exemplos/op_b.txt` são dois AFDs sobre `{a,b}` para exercitar o produto. A base une os alfabetos na ordem de A seguida dos símbolos novos de B, completa transições ausentes com estado morto e percorre apenas pares alcançáveis. Se o alfabeto comum exceder 16 símbolos ou o produto exceder 64 estados alcançáveis, a operação retorna erro.
+
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.
 - Sem `malloc`: vetores de tamanho fixo (`MAX_EST = 64`, `MAX_SIM = 16`).
