@@ -43,6 +43,27 @@ static void testa_alfabeto_e_incompleto(void) {
     CHECA(propriedade_intersecao(&a, &b, &inter, 8, contra) == 1);
 }
 
+/* A op A preserva A nas duas primeiras operacoes e produz vazio na subtracao. */
+static void testa_identidades_e_vazio(void) {
+    Automato a, vazio, u, inter, sub;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(afd_uniao(&a, &a, &u) == 0);
+    CHECA(afd_intersecao(&a, &a, &inter) == 0);
+    CHECA(afd_subtracao(&a, &a, &sub) == 0);
+    CHECA(equivalentes(&a, &u, 8, contra) == 1);
+    CHECA(equivalentes(&a, &inter, 8, contra) == 1);
+    CHECA(sub.fin == CONJ_VAZIO);
+    vazio = a;
+    vazio.fin = CONJ_VAZIO;
+    CHECA(afd_uniao(&a, &vazio, &u) == 0);
+    CHECA(afd_intersecao(&a, &vazio, &inter) == 0);
+    CHECA(afd_subtracao(&a, &vazio, &sub) == 0);
+    CHECA(equivalentes(&a, &u, 8, contra) == 1);
+    CHECA(inter.fin == CONJ_VAZIO);
+    CHECA(equivalentes(&a, &sub, 8, contra) == 1);
+}
+
 /* Ciclos de tamanhos coprimos alcancam todos os pares do produto. */
 static void monta_ciclo(Automato *a, int n) {
     auto_zera(a);
@@ -79,6 +100,7 @@ static void testa_erros(void) {
 int main(void) {
     testa_par_basico();
     testa_alfabeto_e_incompleto();
+    testa_identidades_e_vazio();
     testa_erros();
     return FIM_TESTES();
 }
