@@ -11,9 +11,9 @@ Trabalho de Linguagens Formais e Autômatos (CEFET). Equipe de 4 pessoas, C99 pu
 | 3 | AFN → AFD | `src/conv.c` | ✅ |
 | 4 | Minimizar AFD | `src/minimiza.c` | ✅ |
 | 5 | Testar palavras (terminal, palavras-teste e arquivo .txt) | `src/simula.c` | ✅ |
-| 6 | União de autômatos (AFD-2) | `src/produto.c` | ⬜ |
-| 7 | Interseção (AFD-2) | `src/produto.c` | ⬜ |
-| 8 | Subtração (AFD-2) | `src/produto.c` | ⬜ |
+| 6 | União de autômatos (AFD-2) | `src/produto.c` | ✅ |
+| 7 | Interseção (AFD-2) | `src/produto.c` | ✅ |
+| 8 | Subtração (AFD-2) | `src/produto.c` | ✅ |
 | 9 | Complemento (AFD-1) | `src/minimiza.c` | ✅ |
 | 10 | Exportar AFs (.json, .txt, .dot, .jff) | `src/exporta.c` | ✅ |
 
@@ -122,12 +122,17 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/
 ```
 - A listagem mostra o tipo de cada autômato e de onde ele veio, por exemplo `[3] AFD completo  5 estados  afn_para_afd([2])`.
 - Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
+- Para união, interseção e subtração, o alfabeto do resultado contém os símbolos de A seguidos dos símbolos novos de B. Entradas incompletas recebem um estado morto antes da operação. O resultado contém apenas os pares alcançáveis; se o alfabeto ultrapassar 16 símbolos ou o produto ultrapassar 64 estados alcançáveis, a operação informa o erro. A subtração é ordenada: `A−B`.
 - Ao carregar um arquivo JSON (opção 1), **todos os autômatos contidos no arquivo** são inseridos na lista de uma só vez.
 - A opção `P` (ou a subopção `p` dentro de `T) Testar palavras`, que oferece `(t/a/p)` para terminal, arquivo ou palavras-teste) executa automaticamente as palavras-teste (`aceitas` e `rejeitadas`) associadas ao autômato, mostrando esperado vs obtido.
 - Ao exportar, o formato sai da extensão do arquivo de saída: `.json` (formato principal, reimportável), `.txt` (legado, reimportável), `.dot` (Graphviz) ou `.jff` (JFLAP).
 - Entrada inválida só gera um aviso. Ctrl-D encerra.
 
 Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.
+
+### Exemplos das operações binárias
+
+`exemplos/op_a.txt` aceita palavras com quantidade par de `a`; `exemplos/op_b.txt` aceita palavras terminadas em `b`; `exemplos/op_c.txt` aceita palavras sobre `{b,c}` que contenham `c`. No menu, carregue `op_a.txt` e `op_b.txt` (índices 0 e 1), escolha 6, 7 ou 8 e informe A=0 e B=1. A união aceita `ε`, `b` e `ab`; a interseção aceita `b` e rejeita `ε` e `ab`; a subtração A−B aceita `ε` e rejeita `b` e `ab`. Para testar alfabetos diferentes, carregue também `op_c.txt` e use A=0 e B=2; o resultado usa `{a,b,c}`.
 
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.

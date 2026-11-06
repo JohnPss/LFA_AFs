@@ -22,6 +22,8 @@ Equipe: 4 pessoas · Linguagem: C99 puro (ponto extra) · Meta: nota máxima
 
 > "AFD-2" / "AFD-1" no quadro = a operação recebe 2 / 1 autômatos. Para 6–8, se os alfabetos forem diferentes, usamos a união dos alfabetos e completamos cada AFD antes (documentar no relatório).
 
+**Decisão implementada para o relatório (itens 6–8):** a linguagem de cada entrada é considerada sobre o alfabeto comum `ΣA ∪ ΣB`, mantendo primeiro a ordem dos símbolos de A e depois os novos de B. Uma transição ausente, inclusive para símbolo que não existia no alfabeto original, vai ao estado morto não-final. A busca em largura parte do par de estados iniciais e cria apenas pares alcançáveis; cada símbolo leva ao par dos destinos correspondentes. O predicado de final muda por operação: `fa ∨ fb` (união), `fa ∧ fb` (interseção) e `fa ∧ ¬fb` (A−B). O produto usa até 64 estados e o alfabeto até 16 símbolos; exceder os limites retorna erro, sem produzir resultado no menu.
+
 **Definições confirmadas com o professor (quadro de requisitos — `docs/enunciado-quadro.png`):**
 - **Formato de arquivo imposto:** Sim, **formato JSON** contendo múltiplos autômatos por arquivo, transições no formato `[origem, DESTINO, simbolo]` (símbolo por último), transição λ indicada por `'&'` e chave opcional de `"palavras-teste"` (com listas `"aceitas"` e `"rejeitadas"`). O formato `.txt` original permanece aceito como legado (selecionado pela extensão).
 - **Vários estados iniciais:** Sim, múltiplos estados iniciais são permitidos e expressos no JSON como lista em `"estados-iniciais"` (e no `.txt` legado em `iniciais:`).
