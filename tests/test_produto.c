@@ -43,8 +43,13 @@ static void testa_exemplos(void) {
     CHECA(afd_intersecao(&a, &comp_b, &a_e_nao_b) == 0);
     CHECA(equivalentes(&ab, &a_e_nao_b, 8, contra) == 1);
     CHECA(afd_uniao(&a, &c, &u) == 0);
-    CHECA(u.n_sim == 3 && u.alfa[0] == 'a' && u.alfa[1] == 'b' && u.alfa[2] == 'c');
-    CHECA(aceita(&u, "c") && !aceita(&u, "a"));
+    CHECA(u.n_est == 5 && u.n_sim == 3);
+    CHECA(u.alfa[0] == 'a' && u.alfa[1] == 'b' && u.alfa[2] == 'c');
+    CHECA(aceita(&u, "") && aceita(&u, "b") && aceita(&u, "c"));
+    CHECA(!aceita(&u, "a") && !aceita(&u, "ac"));
+    CHECA(afd_intersecao(&a, &c, &inter) == 0 && inter.fin == CONJ_VAZIO);
+    CHECA(afd_subtracao(&a, &c, &ab) == 0);
+    CHECA(equivalentes(&a, &ab, 8, contra) == 1);
 }
 
 /* Identidades A op A e a linguagem vazia. */

@@ -48,6 +48,10 @@ menu 1 exemplos/op_a.txt  1 exemplos/op_b.txt  6 0 1 n  7 0 1 n  8 0 1 n  0
 tem "[2] AFD completo - afd_uniao([0], [1])"
 tem "[3] AFD completo - afd_intersecao([0], [1])"
 tem "[4] AFD completo - afd_subtracao([0], [1])"
+menu 1 exemplos/op_a.txt  1 exemplos/op_c.txt  6 0 1 n  0
+tem "[2] AFD completo - afd_uniao([0], [1])"
+tem "Alfabeto: {a, b, c}"
+tem "Finais:   {par,sem_c; morto,com_c; par,morto}"
 
 # 4) Entradas invalidas: avisam e o menu continua.
 longa=$(awk 'BEGIN { while (i++ < 600) printf "a" }')

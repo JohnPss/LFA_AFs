@@ -132,7 +132,10 @@ Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n
 
 ### Exemplos das operações binárias
 
-`exemplos/op_a.txt` aceita palavras com quantidade par de `a`; `exemplos/op_b.txt` aceita palavras terminadas em `b`; `exemplos/op_c.txt` aceita palavras sobre `{b,c}` que contenham `c`. No menu, carregue `op_a.txt` e `op_b.txt` (índices 0 e 1), escolha 6, 7 ou 8 e informe A=0 e B=1. A união aceita `ε`, `b` e `ab`; a interseção aceita `b` e rejeita `ε` e `ab`; a subtração A−B aceita `ε` e rejeita `b` e `ab`. Para testar alfabetos diferentes, carregue também `op_c.txt` e use A=0 e B=2; o resultado usa `{a,b,c}`.
+`exemplos/op_a.txt` aceita palavras com quantidade par de `a`; `exemplos/op_b.txt` aceita palavras terminadas em `b`; `exemplos/op_c.txt` aceita palavras sobre `{b,c}` que contenham `c`. Os caminhos abaixo são relativos à raiz do repositório: digite o prefixo `exemplos/` ao carregar cada arquivo.
+
+1. Inicie `bin/lfa`, escolha `1` e digite `exemplos/op_a.txt`; escolha `1` novamente e digite `exemplos/op_b.txt`. A e B terão índices 0 e 1. Nas opções 6, 7 e 8, informe A=0, B=1 e responda `n` à pergunta de exportação. Os resultados serão [2], [3] e [4], todos AFDs completos de quatro estados. União tem três finais (`par,nao_b`, `par,fim_b`, `impar,fim_b`); interseção tem apenas `par,fim_b`; subtração A−B tem apenas `par,nao_b`.
+2. Reinicie `bin/lfa`, carregue **exatamente** `exemplos/op_a.txt` e `exemplos/op_c.txt` (índices 0 e 1), escolha `6` e informe A=0, B=1. O resultado [2] deve ter alfabeto `{a, b, c}`, cinco estados alcançáveis e três finais (`par,sem_c`, `morto,com_c`, `par,morto`). O estado `morto` representa uma palavra que usou um símbolo ausente do alfabeto original daquele AFD. Essa união aceita `ε`, `b` e `c`, mas rejeita `a` e `ac`. As propriedades de aceitação são conferidas automaticamente por `bin/test_produto`; o modo interativo de testar palavras ainda depende da issue #15.
 
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.
