@@ -682,7 +682,7 @@ static void conj_texto(const Automato *a, Conj c, char *buf) {
     for (int q = 0; q < a->n_est; q++)
         if (CONJ_TEM(c, q)) {
             strcat(buf, a->nome[q]);
-            if (--n > 0) strcat(buf, ",");
+            if (--n > 0) strcat(buf, "; ");
         }
     if (varios) strcat(buf, "}");
 }
@@ -696,47 +696,66 @@ static int mostra_coluna(const Automato *a, int s) {
     return 0;
 }
 
-/* Largura comum das colunas: o maior texto entre nomes e celulas. */
-static int largura(const Automato *a) {
+/* Mede cada coluna separadamente para manter a tabela compacta e alinhada. */
+static void larguras(const Automato *a, int *estado, int col[MAX_SIM + 1]) {
     char cel[TAM_CELULA];
-    int w = 1;
+    *estado = 6;
+    for (int s = 0; s <= LAMBDA; s++) col[s] = 1;
     for (int q = 0; q < a->n_est; q++) {
-        if ((int)strlen(a->nome[q]) > w) w = (int)strlen(a->nome[q]);
+        if ((int)strlen(a->nome[q]) > *estado) *estado = (int)strlen(a->nome[q]);
         for (int s = 0; s <= LAMBDA; s++) {
             if (!mostra_coluna(a, s)) continue;
             conj_texto(a, a->delta[q][s], cel);
-            if ((int)strlen(cel) > w) w = (int)strlen(cel);
+            if ((int)strlen(cel) > col[s]) col[s] = (int)strlen(cel);
         }
     }
-    return w;
 }
 
-/* Uma linha da tabela: marcador (-> inicial, * final), nome e uma celula por coluna. */
-static void imprime_linha(const Automato *a, int q, int w) {
+/* Cabecalho com colunas explicitas e linha separadora na largura dos dados. */
+static void imprime_cabecalho(const Automato *a, int estado, const int col[MAX_SIM + 1]) {
+    printf("%-*s | %-7s | %-5s", estado, "Estado", "Inicial", "Final");
+    for (int s = 0; s <= LAMBDA; s++)
+        if (mostra_coluna(a, s)) printf(" | %-*c", col[s], s == LAMBDA ? '&' : a->alfa[s]);
+    putchar('\n');
+    for (int i = 0; i < estado; i++) putchar('-');
+    printf("-+-");
+    for (int i = 0; i < 7; i++) putchar('-');
+    printf("-+-");
+    for (int i = 0; i < 5; i++) putchar('-');
+    for (int s = 0; s <= LAMBDA; s++) {
+        if (!mostra_coluna(a, s)) continue;
+        printf("-+-");
+        for (int i = 0; i < col[s]; i++) putchar('-');
+    }
+    putchar('\n');
+}
+
+/* Uma linha mostra inicial e final sem depender de simbolos no nome. */
+static void imprime_linha(const Automato *a, int q, int estado, const int col[MAX_SIM + 1]) {
     char cel[TAM_CELULA];
     int ini = (int)CONJ_TEM(a->ini, q), fin = (int)CONJ_TEM(a->fin, q);
-    printf("%s %-*s", ini && fin ? "->*" : ini ? "-> " : fin ? "  *" : "   ", w, a->nome[q]);
+    printf("%-*s | %-7s | %-5s", estado, a->nome[q], ini ? "sim" : "nao", fin ? "sim" : "nao");
     for (int s = 0; s <= LAMBDA; s++) {
         if (!mostra_coluna(a, s)) continue;
         conj_texto(a, a->delta[q][s], cel);
-        printf(" | %-*s", w, cel);
+        printf(" | %-*s", col[s], cel);
     }
-    printf("\n");
+    putchar('\n');
 }
 
-/* Imprime alfabeto, iniciais, finais e a tabela de transicao. */
+/* Imprime resumo e tabela legivel inclusive para nomes de pares com virgula. */
 void auto_imprime(const Automato *a) {
     char cel[TAM_CELULA];
-    int w = largura(a);
-    printf("Alfabeto:");
-    for (int s = 0; s < a->n_sim; s++) printf(" %c", a->alfa[s]);
+    int estado, col[MAX_SIM + 1];
+    larguras(a, &estado, col);
+    printf("Alfabeto: {");
+    for (int s = 0; s < a->n_sim; s++) printf("%s%c", s ? ", " : "", a->alfa[s]);
+    printf("}\n");
     conj_texto(a, a->ini, cel);
-    printf("\nIniciais: %s\n", cel);
+    printf("Iniciais: %s\n", cel);
     conj_texto(a, a->fin, cel);
-    printf("Finais:   %s\n\n%3s %-*s", cel, "", w, "");
-    for (int s = 0; s <= LAMBDA; s++)
-        if (mostra_coluna(a, s)) printf(" | %-*c", w, s == LAMBDA ? '&' : a->alfa[s]);
-    printf("\n");
-    for (int q = 0; q < a->n_est; q++) imprime_linha(a, q, w);
-    printf("(-> inicial, * final, & lambda, - sem transicao)\n");
+    printf("Finais:   %s\n\n", cel);
+    imprime_cabecalho(a, estado, col);
+    for (int q = 0; q < a->n_est; q++) imprime_linha(a, q, estado, col);
+    puts("(& = lambda; - = sem transicao)");
 }
