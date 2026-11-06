@@ -120,23 +120,51 @@ static int exige_afd(int i) {
 
 /* ---------- opcoes do menu ---------- */
 
-/* Salva lista[i]; o formato sai da extensao: .json, .txt, .dot ou .jff. */
-static void exporta(int i) {
-    char arq[TAM_ENTRADA];
-    const char *ext;
-    int r;
-    if (!le_linha("Arquivo de saida (.json, .txt, .dot ou .jff): ", arq, sizeof arq) || !arq[0]) return;
-    ext = strrchr(arq, '.');
-    if (!ext) ext = "";
-    if (strcmp(ext, ".txt") == 0) r = auto_salva_txt(&lista[i], arq);
-    else if (strcmp(ext, ".dot") == 0) r = auto_salva_dot(&lista[i], arq);
-    else if (strcmp(ext, ".jff") == 0) r = auto_salva_jff(&lista[i], arq);
-    else if (strcmp(ext, ".json") == 0)
-        r = auto_salva_json_com_testes(&lista[i], arq, origem[i], &testes[i]);
-    else {
-        puts("Use um nome terminado em .json, .txt, .dot ou .jff.");
-        return;
+/* Pede um nome com componente final visivel e sem uma extensao ja suportada. */
+static int le_nome_exportacao(char nome[TAM_ENTRADA]) {
+    const char *base;
+    for (;;) {
+        if (!le_linha("Nome do arquivo (sem extensao): ", nome, TAM_ENTRADA)) return 0;
+        base = strrchr(nome, '/');
+        base = base ? base + 1 : nome;
+        if (!*base || *base == '.' || isspace((unsigned char)*base) ||
+            isspace((unsigned char)base[strlen(base) - 1]) || strlen(nome) > TAM_ENTRADA - 6 ||
+            strchr(base, '.') != NULL) {
+            puts("Nome invalido. Informe um nome sem ponto ou extensao (ex.: bin/resultado).");
+            continue;
+        }
+        return 1;
     }
+}
+
+/* Mostra os formatos e recebe um numero; entrada invalida pode ser corrigida. */
+static int escolhe_formato_exportacao(void) {
+    char op[TAM_ENTRADA];
+    puts("Formato de exportacao:");
+    puts("  [1] JSON (.json)");
+    puts("  [2] Texto (.txt)");
+    puts("  [3] Graphviz (.dot)");
+    puts("  [4] JFLAP (.jff)");
+    for (;;) {
+        if (!le_linha("Opcao (1-4): ", op, sizeof op)) return 0;
+        if (op[0] >= '1' && op[0] <= '4' && op[1] == '\0') return op[0] - '0';
+        puts("Escolha 1, 2, 3 ou 4.");
+    }
+}
+
+/* Salva lista[i] com a extensao escolhida no menu, sem aceitar so ".txt". */
+static void exporta(int i) {
+    char nome[TAM_ENTRADA], arq[TAM_ENTRADA];
+    static const char *extensoes[] = {"", ".json", ".txt", ".dot", ".jff"};
+    int formato;
+    int r;
+    if (!le_nome_exportacao(nome) || !(formato = escolhe_formato_exportacao())) return;
+    snprintf(arq, sizeof arq, "%s%s", nome, extensoes[formato]);
+    if (formato == 1)
+        r = auto_salva_json_com_testes(&lista[i], arq, origem[i], &testes[i]);
+    else if (formato == 2) r = auto_salva_txt(&lista[i], arq);
+    else if (formato == 3) r = auto_salva_dot(&lista[i], arq);
+    else r = auto_salva_jff(&lista[i], arq);
     if (r == 0) printf("Salvo em %s\n", arq);
 }
 
