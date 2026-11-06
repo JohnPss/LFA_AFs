@@ -43,7 +43,13 @@ tem "Resultado: 4/4 testes passaram."
 tem "Salvo em bin/test_menu.json"
 $RUNNER "$LFA" --mostra bin/test_menu.json > /dev/null 2>&1 || { echo "  FALHOU tests/test_menu.sh: o .json exportado nao reabre"; falhou=1; }
 
-# 3) Entradas invalidas: avisam e o menu continua.
+# 3) Fluxo das operacoes binarias: tres resultados adicionados a lista.
+menu 1 exemplos/op_a.txt  1 exemplos/op_b.txt  6 0 1 n  7 0 1 n  8 0 1 n  0
+tem "[2] AFD completo - afd_uniao([0], [1])"
+tem "[3] AFD completo - afd_intersecao([0], [1])"
+tem "[4] AFD completo - afd_subtracao([0], [1])"
+
+# 4) Entradas invalidas: avisam e o menu continua.
 longa=$(awk 'BEGIN { while (i++ < 600) printf "a" }')
 menu x 99 "" 5  1 exemplos/afn_exemplo.txt  5 abc  5 -1  5 99999999999999999999  5 0 \
      "$longa"  1 nao_existe.txt  E 0 saida.pdf  " m "  0  0
@@ -55,13 +61,13 @@ tem "nao_existe.txt: nao foi possivel abrir o arquivo"
 tem "Use um nome terminado em .json, .txt, .dot ou .jff."
 tem "[0] AFN - exemplos/afn_exemplo.txt"
 
-# 4) Lista cheia: a 33a carga avisa antes, em vez de perder o automato.
+# 5) Lista cheia: a 33a carga avisa antes, em vez de perder o automato.
 cheia=$(awk 'BEGIN { for (i = 0; i < 33; i++) print "1\nexemplos/afn_exemplo.txt" }')
 menu $cheia 0
 tem "[31] AFN"
 tem "Lista cheia (32 automatos)."
 
-# 5) Fim da entrada (Ctrl-D) no menu ou no meio de uma pergunta encerra, sem laco infinito.
+# 6) Fim da entrada (Ctrl-D) no menu ou no meio de uma pergunta encerra, sem laco infinito.
 menu
 menu 1
 menu 1 exemplos/afn_exemplo.txt 4
