@@ -124,6 +124,9 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/
 - Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
 - Ao carregar um arquivo JSON (opção 1), **todos os autômatos contidos no arquivo** são inseridos na lista de uma só vez.
 - A opção `P` (ou a subopção `p` dentro de `T) Testar palavras`, que oferece `(t/a/p)` para terminal, arquivo ou palavras-teste) executa automaticamente as palavras-teste (`aceitas` e `rejeitadas`) associadas ao autômato, mostrando esperado vs obtido.
+- Em `T` → `t`, digite uma palavra por vez; Enter testa a palavra vazia (ε) e `:sair` encerra o modo. Um símbolo fora do alfabeto gera aviso e a palavra é rejeitada.
+- Em `T` → `a`, informe um arquivo com uma palavra por linha. A linha vazia representa ε; o programa mostra cada resultado e o total de aceitas/rejeitadas. O exemplo `exemplos/palavras.txt`, usado com `exemplos/afn_exemplo.txt`, resulta em **3 aceitas e 2 rejeitadas**; o gabarito está em `tests/casos/palavras.esperado`.
+- Nos dois modos, palavras acima de 1023 caracteres são truncadas com aviso; o restante da linha é descartado antes da próxima leitura.
 - Ao exportar, o formato sai da extensão do arquivo de saída: `.json` (formato principal, reimportável), `.txt` (legado, reimportável), `.dot` (Graphviz) ou `.jff` (JFLAP).
 - Entrada inválida só gera um aviso. Ctrl-D encerra.
 
