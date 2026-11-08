@@ -1,0 +1,44 @@
+{
+  "op_a": {
+    "alfabeto": ["a", "b"],
+    "estados": ["par", "impar"],
+    "estados-iniciais": ["par"],
+    "estados-finais": ["par"],
+    "transicoes": [
+      ["par", "impar", "a"], ["par", "par", "b"],
+      ["impar", "par", "a"], ["impar", "impar", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "b", "aa", "aba"],
+      "rejeitadas": ["a", "ab", "ba"]
+    }
+  },
+  "op_b": {
+    "alfabeto": ["a", "b"],
+    "estados": ["nao_b", "fim_b"],
+    "estados-iniciais": ["nao_b"],
+    "estados-finais": ["fim_b"],
+    "transicoes": [
+      ["nao_b", "nao_b", "a"], ["nao_b", "fim_b", "b"],
+      ["fim_b", "nao_b", "a"], ["fim_b", "fim_b", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["b", "ab", "bb"],
+      "rejeitadas": ["", "a", "ba"]
+    }
+  },
+  "op_c": {
+    "alfabeto": ["b", "c"],
+    "estados": ["sem_c", "com_c"],
+    "estados-iniciais": ["sem_c"],
+    "estados-finais": ["com_c"],
+    "transicoes": [
+      ["sem_c", "sem_c", "b"], ["sem_c", "com_c", "c"],
+      ["com_c", "com_c", "b"], ["com_c", "com_c", "c"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["c", "bc", "cb"],
+      "rejeitadas": ["", "b", "bb", "a"]
+    }
+  }
+}

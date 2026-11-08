@@ -1,0 +1,12 @@
+# Dois iniciais sobre {0,1}: comeca com 0 OU termina com 1.
+# O ramo p0 pode adivinhar que um '1' e o ultimo simbolo.
+alfabeto: 0 1
+estados: q0 q1 p0 p1
+iniciais: q0 p0
+finais: q1 p1
+transicoes:
+q0 0 q1
+q1 0 q1
+q1 1 q1
+p0 0 p0
+p0 1 p0 p1
