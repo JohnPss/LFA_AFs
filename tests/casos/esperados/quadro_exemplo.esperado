@@ -1,0 +1,7 @@
+@ automato1
+REJEITADA <epsilon>
+ACEITA a
+ACEITA ab
+ACEITA abab
+REJEITADA abb
+REJEITADA bbb

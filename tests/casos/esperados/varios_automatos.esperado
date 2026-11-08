@@ -1,0 +1,11 @@
+@ afn_exemplo
+REJEITADA <epsilon>
+ACEITA ab
+ACEITA bab
+REJEITADA aba
+@ afd_par_a
+ACEITA <epsilon>
+ACEITA b
+ACEITA aa
+REJEITADA a
+REJEITADA ab
