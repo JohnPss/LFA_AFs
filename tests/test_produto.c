@@ -1,0 +1,106 @@
+/* Issue #16: base do produto, alfabeto comum, BFS e limites. */
+#include <string.h>
+#include "teste.h"
+#include "equiv.h"
+#include "produto.h"
+
+/* Exercita os tres predicados na mesma base, sem alterar as entradas. */
+static void testa_par_basico(void) {
+    Automato a, b, u, inter, sub, copia_a, copia_b;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/op_b.txt", &b) == 0);
+    copia_a = a; copia_b = b;
+    CHECA(afd_uniao(&a, &b, &u) == 0);
+    CHECA(afd_intersecao(&a, &b, &inter) == 0);
+    CHECA(afd_subtracao(&a, &b, &sub) == 0);
+    CHECA(u.n_est == 4 && inter.n_est == 4 && sub.n_est == 4);
+    CHECA(auto_e_completo(&u) && auto_e_completo(&inter) && auto_e_completo(&sub));
+    CHECA(propriedade_uniao(&a, &b, &u, 8, contra) == 1);
+    CHECA(propriedade_intersecao(&a, &b, &inter, 8, contra) == 1);
+    CHECA(propriedade_subtracao(&a, &b, &sub, 8, contra) == 1);
+    CHECA(memcmp(&a, &copia_a, sizeof a) == 0 && memcmp(&b, &copia_b, sizeof b) == 0);
+}
+
+/* Simbolo ausente em B e transicoes incompletas levam ao estado morto. */
+static void testa_alfabeto_e_incompleto(void) {
+    Automato a, b, u, inter;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    auto_zera(&b);
+    auto_adiciona_simbolo(&b, 'c');
+    auto_adiciona_estado(&b, "sem_c");
+    auto_adiciona_estado(&b, "com_c");
+    b.ini = CONJ_UNITARIO(0);
+    b.fin = CONJ_UNITARIO(1);
+    auto_adiciona_transicao(&b, 0, 0, 1);
+    auto_adiciona_transicao(&b, 1, 0, 1);
+    CHECA(afd_uniao(&a, &b, &u) == 0);
+    CHECA(afd_intersecao(&a, &b, &inter) == 0);
+    CHECA(u.n_sim == 3 && u.alfa[0] == 'a' && u.alfa[1] == 'b' && u.alfa[2] == 'c');
+    CHECA(auto_e_completo(&u) && auto_e_completo(&inter));
+    CHECA(propriedade_uniao(&a, &b, &u, 8, contra) == 1);
+    CHECA(propriedade_intersecao(&a, &b, &inter, 8, contra) == 1);
+}
+
+/* A op A preserva A nas duas primeiras operacoes e produz vazio na subtracao. */
+static void testa_identidades_e_vazio(void) {
+    Automato a, vazio, u, inter, sub;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(afd_uniao(&a, &a, &u) == 0);
+    CHECA(afd_intersecao(&a, &a, &inter) == 0);
+    CHECA(afd_subtracao(&a, &a, &sub) == 0);
+    CHECA(equivalentes(&a, &u, 8, contra) == 1);
+    CHECA(equivalentes(&a, &inter, 8, contra) == 1);
+    CHECA(sub.fin == CONJ_VAZIO);
+    vazio = a;
+    vazio.fin = CONJ_VAZIO;
+    CHECA(afd_uniao(&a, &vazio, &u) == 0);
+    CHECA(afd_intersecao(&a, &vazio, &inter) == 0);
+    CHECA(afd_subtracao(&a, &vazio, &sub) == 0);
+    CHECA(equivalentes(&a, &u, 8, contra) == 1);
+    CHECA(inter.fin == CONJ_VAZIO);
+    CHECA(equivalentes(&a, &sub, 8, contra) == 1);
+}
+
+/* Ciclos de tamanhos coprimos alcancam todos os pares do produto. */
+static void monta_ciclo(Automato *a, int n) {
+    auto_zera(a);
+    auto_adiciona_simbolo(a, 'a');
+    for (int i = 0; i < n; i++) {
+        char nome[TAM_NOME];
+        snprintf(nome, sizeof nome, "q%d", i);
+        auto_adiciona_estado(a, nome);
+        auto_adiciona_transicao(a, i, 0, (i + 1) % n);
+    }
+    a->ini = a->fin = CONJ_UNITARIO(0);
+}
+
+/* Erros de tamanho e de entrada nao-AFD nao devem gerar produto valido. */
+static void testa_erros(void) {
+    Automato a, b, o;
+    monta_ciclo(&a, 8);
+    monta_ciclo(&b, 7);
+    CHECA(afd_uniao(&a, &b, &o) == 0 && o.n_est == 56);
+    monta_ciclo(&a, 9);
+    monta_ciclo(&b, 8);
+    CHECA(afd_uniao(&a, &b, &o) != 0); /* 72 pares */
+    monta_ciclo(&a, 1);
+    monta_ciclo(&b, 1);
+    for (char c = 'b'; c <= 'i'; c++) auto_adiciona_simbolo(&a, c);
+    for (char c = 'j'; c <= 'q'; c++) auto_adiciona_simbolo(&b, c);
+    CHECA(afd_uniao(&a, &b, &o) != 0); /* 17 simbolos */
+    a = b;
+    auto_adiciona_estado(&a, "q1");
+    a.ini |= CONJ_UNITARIO(1);
+    CHECA(afd_uniao(&a, &b, &o) != 0);
+}
+
+int main(void) {
+    testa_par_basico();
+    testa_alfabeto_e_incompleto();
+    testa_identidades_e_vazio();
+    testa_erros();
+    return FIM_TESTES();
+}
