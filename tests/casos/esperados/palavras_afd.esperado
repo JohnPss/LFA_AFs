@@ -1,0 +1,7 @@
+@ exemplos/afd_par_a.txt
+ACEITA <epsilon>
+REJEITADA a
+ACEITA aa
+ACEITA b
+REJEITADA ab
+REJEITADA c

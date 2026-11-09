@@ -1,0 +1,10 @@
+# C: palavras sobre {b,c} que contem pelo menos um c.
+alfabeto: b c
+estados: sem_c com_c
+iniciais: sem_c
+finais: com_c
+transicoes:
+sem_c b sem_c
+sem_c c com_c
+com_c b com_c
+com_c c com_c

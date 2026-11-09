@@ -1,0 +1,8 @@
+@ -
+REJEITADA <epsilon>
+ACEITA b
+ACEITA ab
+ACEITA ba
+ACEITA aba
+REJEITADA bb
+REJEITADA bab

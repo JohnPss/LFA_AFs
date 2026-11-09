@@ -1,0 +1,6 @@
+@ exemplos/afn_exemplo.txt
+ACEITA ab
+ACEITA aab
+REJEITADA b
+REJEITADA <epsilon>
+ACEITA abab

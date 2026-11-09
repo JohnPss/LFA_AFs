@@ -1,0 +1,72 @@
+{
+  "afn_contem_aba": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2", "q3"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q3"],
+    "transicoes": [
+      ["q0", "q0", "a"], ["q0", "q1", "a"], ["q0", "q0", "b"],
+      ["q1", "q2", "b"], ["q2", "q3", "a"],
+      ["q3", "q3", "a"], ["q3", "q3", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["aba", "aaba", "abab"],
+      "rejeitadas": ["", "ab", "baa", "bbb"]
+    }
+  },
+  "afnlambda_ciclo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2", "q3"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q3"],
+    "transicoes": [
+      ["q0", "q1", "&"], ["q1", "q0", "&"],
+      ["q1", "q2", "a"], ["q2", "q3", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["ab"],
+      "rejeitadas": ["", "a", "abb", "bab"]
+    }
+  },
+  "multi_inicial_01": {
+    "alfabeto": ["0", "1"],
+    "estados": ["q0", "q1", "p0", "p1"],
+    "estados-iniciais": ["q0", "p0"],
+    "estados-finais": ["q1", "p1"],
+    "transicoes": [
+      ["q0", "q1", "0"], ["q1", "q1", "0"], ["q1", "q1", "1"],
+      ["p0", "p0", "0"], ["p0", "p0", "1"], ["p0", "p1", "1"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["0", "1", "00", "01", "11"],
+      "rejeitadas": ["", "10", "110"]
+    }
+  },
+  "afd_nao_minimo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["E0", "E1", "O0", "O1"],
+    "estados-iniciais": ["E0"],
+    "estados-finais": ["E0", "E1"],
+    "transicoes": [
+      ["E0", "O0", "a"], ["E0", "E1", "b"],
+      ["E1", "O1", "a"], ["E1", "E0", "b"],
+      ["O0", "E0", "a"], ["O0", "O1", "b"],
+      ["O1", "E1", "a"], ["O1", "O0", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "b", "aa", "aba"],
+      "rejeitadas": ["a", "ab", "ba", "aaa"]
+    }
+  },
+  "afd_incompleto": {
+    "alfabeto": ["a", "b"],
+    "estados": ["inicio", "final"],
+    "estados-iniciais": ["inicio"],
+    "estados-finais": ["final"],
+    "transicoes": [["inicio", "final", "a"]],
+    "palavras-teste": {
+      "aceitas": ["a"],
+      "rejeitadas": ["", "b", "aa", "ab"]
+    }
+  }
+}
