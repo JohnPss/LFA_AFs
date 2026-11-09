@@ -1,0 +1,6 @@
+"ab" -> ACEITA
+"aab" -> ACEITA
+"b" -> REJEITADA
+"" -> REJEITADA
+"abab" -> ACEITA
+3 aceitas, 2 rejeitadas
