@@ -19,6 +19,7 @@ static const struct { const char *arq; int linha; } INVALIDOS_TXT[] = {
     {INV "simbolo_fora.txt", 6},        {INV "transicao_incompleta.txt", 6},
     {INV "linha_longa.txt", 6},         {INV "sem_transicoes.txt", 0},
     {INV "vazio.txt", 0},               {INV "nao_existe.txt", 0},
+    {INV "sem_finais.txt", 4},
 };
 #define N_INVALIDOS_TXT ((int)(sizeof INVALIDOS_TXT / sizeof INVALIDOS_TXT[0]))
 
@@ -49,6 +50,9 @@ static const char *INVALIDOS_JSON[] = {
     INV "estado_invalido_hash.json",
     INV "json_malformado.json",
     INV "vazio.json",
+    INV "sem_alfabeto.json",
+    INV "sem_finais.json",
+    INV "sem_transicoes.json",
 };
 #define N_INVALIDOS_JSON ((int)(sizeof INVALIDOS_JSON / sizeof INVALIDOS_JSON[0]))
 
@@ -180,6 +184,39 @@ static void testa_json_multiplos(void) {
     CHECA(conj_conta(a_ini.ini) == 2);
 }
 
+/* issue #23: arquivo com mais automatos do que cabe no buffer do chamador
+ * avisa e nao estoura (multiplos_automatos.json tem 2, mas max=1 aqui). */
+static void testa_json_limite_automatos(void) {
+    static char erros[4096];
+    Automato autos[1];
+    char nomes[1][TAM_AUTO_NOME];
+    int n = 0;
+    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
+    CHECA(auto_le_arquivo("tests/casos/validos/multiplos_automatos.json", autos, nomes, NULL, 1, &n) != 0);
+    fflush(stderr);
+    le_tudo(SAIDA_ERROS, erros, sizeof erros);
+    CHECA(strstr(erros, "limite de automatos no arquivo excedido") != NULL);
+}
+
+/* issue #23: estado inicial sem nenhuma transicao de saida (so aceita
+ * palavras que nao dependem dele sair do lugar) e transicao repetida no
+ * arquivo (idempotente, nao e erro nem gera nao-determinismo). */
+static void testa_casos_extremos_validos(void) {
+    Automato a;
+    CHECA(auto_le("tests/casos/validos/inicial_sem_saidas.txt", &a) == 0);
+    CHECA(!auto_e_completo(&a));
+    CHECA(a.delta[auto_indice_estado(&a, "q0")][0] == CONJ_VAZIO);
+    CHECA(a.delta[auto_indice_estado(&a, "q0")][1] == CONJ_VAZIO);
+    CHECA(!aceita(&a, ""));
+    CHECA(!aceita(&a, "a"));
+    CHECA(!aceita(&a, "ab"));
+
+    CHECA(auto_le("tests/casos/validos/transicao_repetida.txt", &a) == 0);
+    CHECA(a.delta[auto_indice_estado(&a, "q0")][0] == CONJ_UNITARIO(auto_indice_estado(&a, "q1")));
+    CHECA(aceita(&a, "a"));
+    CHECA(!aceita(&a, "aa"));
+}
+
 /* Todos os JSON invalidos retornam != 0 com mensagem em stderr. */
 static void testa_invalidos_json(void) {
     static char erros[16384];
@@ -207,6 +244,8 @@ int main(void) {
     testa_json_quadro();
     testa_json_variacoes();
     testa_json_multiplos();
+    testa_json_limite_automatos();
+    testa_casos_extremos_validos();
     testa_invalidos_json();
     return FIM_TESTES();
 }
