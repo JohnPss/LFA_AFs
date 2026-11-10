@@ -62,6 +62,7 @@ static const char *tipo(const Automato *a) {
     return auto_e_completo(a) ? "AFD completo" : "AFD incompleto";
 }
 
+/* Lista os automatos guardados: indice, tipo, numero de estados e de onde vieram. */
 static void lista_imprime(void) {
     for (int i = 0; i < n_lista; i++)
         printf("  [%d] %-16s %2d estados  %s\n", i, tipo(&lista[i]), lista[i].n_est, origem[i]);
@@ -228,6 +229,7 @@ static void op_palavras_teste(void) {
         testa_palavras_automato(&lista[i], &testes[i]);
 }
 
+/* Desenha o menu de opcoes. */
 static void menu_imprime(void) {
     puts("\n========================= LFA_AFs =========================");
     puts(" 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)");
@@ -294,6 +296,7 @@ static int mostra(const char *arq) {
     return 0;
 }
 
+/* Sem argumentos abre o menu; --selftest e --mostra sao modos nao interativos usados nos testes e no CI. */
 int main(int argc, char **argv) {
     if (argc > 1 && strcmp(argv[1], "--selftest") == 0) { puts("selftest ok"); return 0; }
     if (argc > 2 && strcmp(argv[1], "--mostra") == 0) return mostra(argv[2]);

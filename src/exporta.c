@@ -10,6 +10,7 @@
 
 /* ---------- comum ---------- */
 
+/* Abre o arquivo para escrita; se nao der (pasta inexistente, sem permissao), avisa em stderr e devolve NULL. */
 static FILE *abre(const char *arq) {
     FILE *f = fopen(arq, "w");
     if (!f) fprintf(stderr, "%s: nao foi possivel criar o arquivo\n", arq);
@@ -52,6 +53,7 @@ static void txt_transicoes(FILE *f, const Automato *a) {
         }
 }
 
+/* Salva no formato .txt legado; auto_le le de volta o mesmo automato (ida e volta sem perda). */
 int auto_salva_txt(const Automato *a, const char *arq) {
     FILE *f = abre(arq);
     if (!f) return 1;
@@ -99,6 +101,7 @@ static void dot_setas(FILE *f, const Automato *a, int q) {
     }
 }
 
+/* Salva em .dot (Graphviz): o inicial recebe uma seta de entrada e os finais viram circulo duplo. */
 int auto_salva_dot(const Automato *a, const char *arq) {
     FILE *f = abre(arq);
     if (!f) return 1;
@@ -158,6 +161,7 @@ static void jff_transicoes(FILE *f, const Automato *a, int q) {
         }
 }
 
+/* Salva em .jff (JFLAP). O JFLAP so aceita 1 estado inicial: com varios, recusa e manda usar o item 1 antes. */
 int auto_salva_jff(const Automato *a, const char *arq) {
     FILE *f;
     if (conj_conta(a->ini) > 1) {
