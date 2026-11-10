@@ -134,6 +134,13 @@ static void testa_equivalencia_ate_tamanho_8(void) {
     }
 }
 
+/* Arquivo ausente devolve erro ao chamador, alem de mostrar o aviso. */
+static void testa_arquivo_ausente(void) {
+    Automato a;
+    auto_zera(&a);
+    CHECA(testa_arquivo(&a, "tests/casos/arquivo_ausente_15.txt") != 0);
+}
+
 int main(void) {
     testa_afd();
     testa_afn();
@@ -142,5 +149,6 @@ int main(void) {
     testa_afd_incompleto_e_simbolo_invalido();
     testa_varios_iniciais();
     testa_equivalencia_ate_tamanho_8();
+    testa_arquivo_ausente();
     return FIM_TESTES();
 }

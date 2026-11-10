@@ -1,0 +1,12 @@
+@ op_a
+ACEITA <epsilon>
+ACEITA aa
+REJEITADA a
+@ op_b
+REJEITADA <epsilon>
+ACEITA ab
+REJEITADA ba
+@ op_c
+REJEITADA <epsilon>
+ACEITA bc
+REJEITADA b

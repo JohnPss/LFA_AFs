@@ -108,6 +108,24 @@ Regras do formato legado (qualquer violação mostra `arquivo:linha: mensagem` e
 
 Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/lfa --mostra exemplos/varios_automatos.json` ou `bin/lfa --mostra exemplos/conjuntos_chaves.json` (ou `.txt` legado, como `exemplos/afn_exemplo.txt`).
 
+## Catálogo de exemplos e gabaritos (#20)
+
+Os arquivos `.txt` de autômatos descrevem a linguagem em comentários `#`. JSON não permite esses comentários; suas linguagens estão descritas nesta tabela e nas chaves dos autômatos. Para cada arquivo de `exemplos/`, há um gabarito manual homônimo em `tests/casos/esperados/`; `<epsilon>` representa a palavra vazia e `a{1100}` representa 1100 letras `a`. `make test` executa `tests/test_exemplos.c`, que carrega todos os autômatos e compara os gabaritos com `aceita()`.
+
+| Tipo | Arquivos em `exemplos/` | Linguagem ou propósito |
+|---|---|---|
+| AFN | `afn_exemplo.txt`, `afn_contem_aba.txt` | Termina em `ab`; contém a substring `aba` com escolhas não determinísticas. |
+| AFN-λ | `afnlambda_exemplo.txt`, `afnlambda_cadeia.txt`, `afnlambda_ciclo.txt` | `a*b*`; `(ab)* ∪ (ba)*`; exatamente `ab` com ciclo de λ. |
+| Múltiplos iniciais | `multi_inicial.txt`, `multi_inicial_01.txt` | Começa com `a` ou termina com `b`; começa com `0` ou termina com `1`. |
+| AFD completo | `afd_par_a.txt`, `afd_nao_minimo.txt` | Quantidade par de `a`; o segundo tem estados equivalentes alcançáveis. |
+| AFD incompleto | `afd_incompleto.txt`, `complemento_incompleto.txt` | Exatamente `a`; exatamente `ab` (também usado no teste do complemento). |
+| Minimização | `min_6estados.txt`, `min_hopcroft.txt` | `a*ba*` com 6 estados; exemplo clássico de 8 estados com inalcançável e equivalentes. |
+| Operações binárias | `op_a.txt`, `op_b.txt`, `op_c.txt` | Paridade de `a`; termina em `b`; contém `c` (alfabeto `{b,c}`). Os três também estão em `operacoes.json`. |
+| JSON | `varios_automatos.json`, `quadro_exemplo.json`, `conjuntos_chaves.json`, `catalogo.json`, `operacoes.json` | Múltiplos autômatos, AFN-λ, notação com `{ }`, categorias com palavras-teste e par de AFDs com alfabetos distintos. |
+| Palavras | `palavras.txt`, `palavras_afn.txt`, `palavras_afd.txt` | Arquivos de entrada para teste; incluem ε, símbolo inválido e, em `palavras_afn.txt`, uma palavra de 1100 caracteres. |
+
+Os gabaritos foram escritos a partir das linguagens descritas acima. O teste verifica também as `palavras-teste` embutidas nos arquivos JSON. Para conferir um arquivo manualmente: `bin/lfa --mostra exemplos/catalogo.json` e `bin/lfa --mostra exemplos/operacoes.json`.
+
 ## Usar (menu)
 `bin/lfa` abre o menu. Ele guarda uma **lista de autômatos**: os carregados (a opção 1 carrega todos os autômatos presentes no arquivo) e os gerados pelas operações. Cada operação pede o índice do autômato na lista, ou de A e B nas operações 6–8. O resultado entra no fim da lista, a tabela é impressa e o menu oferece exportar.
 ```
@@ -124,10 +142,17 @@ Para conferir um arquivo: `bin/lfa --mostra exemplos/quadro_exemplo.json`, `bin/
 - Se uma operação exige AFD (5 a 9) e o autômato não é, o menu sugere converter com a opção 4.
 - Ao carregar um arquivo JSON (opção 1), **todos os autômatos contidos no arquivo** são inseridos na lista de uma só vez.
 - A opção `P` (ou a subopção `p` dentro de `T) Testar palavras`, que oferece `(t/a/p)` para terminal, arquivo ou palavras-teste) executa automaticamente as palavras-teste (`aceitas` e `rejeitadas`) associadas ao autômato, mostrando esperado vs obtido.
+- Em `T` → `t`, digite uma palavra por vez; Enter testa a palavra vazia (ε) e `:sair` encerra o modo. Um símbolo fora do alfabeto gera aviso e a palavra é rejeitada.
+- Em `T` → `a`, informe um arquivo com uma palavra por linha. A linha vazia representa ε; o programa mostra cada resultado e o total de aceitas/rejeitadas. O exemplo `exemplos/palavras.txt`, usado com `exemplos/afn_exemplo.txt`, resulta em **3 aceitas e 2 rejeitadas**; o gabarito está em `tests/casos/palavras.esperado`.
+- Nos dois modos, palavras acima de 1023 caracteres são truncadas com aviso; o restante da linha é descartado antes da próxima leitura.
 - Ao exportar, o formato sai da extensão do arquivo de saída: `.json` (formato principal, reimportável), `.txt` (legado, reimportável), `.dot` (Graphviz) ou `.jff` (JFLAP).
 - Entrada inválida só gera um aviso. Ctrl-D encerra.
 
 Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n' | bin/lfa`.
+
+## Base do produto cartesiano (#16)
+
+`exemplos/op_a.txt` e `exemplos/op_b.txt` são dois AFDs sobre `{a,b}` para exercitar o produto. A base une os alfabetos na ordem de A seguida dos símbolos novos de B, completa transições ausentes com estado morto e percorre apenas pares alcançáveis. Se o alfabeto comum exceder 16 símbolos ou o produto exceder 64 estados alcançáveis, a operação retorna erro.
 
 ## Decisões de projeto
 - Um único tipo `Automato` para AFD/AFN/AFN-λ; λ é a coluna extra `LAMBDA` de `delta`.
