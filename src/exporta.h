@@ -5,6 +5,9 @@
 #include "automato.h"
 #include "io.h"
 
+/* Contrato: devolvem 0 em sucesso e != 0 se nao der para criar o arquivo ou, no .jff, se houver
+ * varios iniciais (mensagem em stderr).
+ * .txt e .json podem ser relidos por auto_le sem perda; .dot e .jff sao so para visualizar. */
 int auto_salva_txt(const Automato *a, const char *arq);  /* formato legado */
 int auto_salva_dot(const Automato *a, const char *arq);  /* Graphviz */
 int auto_salva_jff(const Automato *a, const char *arq);  /* JFLAP */

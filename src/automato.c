@@ -81,12 +81,14 @@ void auto_nome_unico(const Automato *a, const char *base, char nome[TAM_NOME]) {
 
 /* ---------- consulta ---------- */
 
+/* Posicao do simbolo no alfabeto, ou -1 se nao existe (busca linear: no maximo 16 simbolos). */
 int auto_indice_simbolo(const Automato *a, char c) {
     for (int i = 0; i < a->n_sim; i++)
         if (a->alfa[i] == c) return i;
     return -1;
 }
 
+/* Posicao do estado com esse nome, ou -1 se nao existe (busca linear: no maximo 64 estados). */
 int auto_indice_estado(const Automato *a, const char *nome) {
     for (int i = 0; i < a->n_est; i++)
         if (strcmp(a->nome[i], nome) == 0) return i;

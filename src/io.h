@@ -16,6 +16,9 @@ typedef struct {
     char rejeitadas[MAX_PALAVRAS][TAM_PALAVRA];
 } PalavrasTeste;
 
+/* Contrato: o formato vem da extensao (.json ou .txt legado). Devolvem 0 em sucesso e != 0 em
+ * erro, com mensagem arquivo:linha em stderr. auto_le carrega o primeiro automato do arquivo;
+ * auto_le_arquivo carrega todos (ate `max`) e preenche `*n`, `nomes` e `testes` (podem ser NULL). */
 int  auto_le(const char *arq, Automato *a);       /* 0 = ok; != 0 erro */
 int  auto_le_arquivo(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
                      PalavrasTeste *testes, int max, int *n);
