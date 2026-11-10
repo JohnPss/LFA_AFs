@@ -66,5 +66,20 @@ menu
 menu 1
 menu 1 exemplos/afn_exemplo.txt 4
 
+# 6) Fluxo completo: carregar -> AFN -> AFD -> minimizar -> complemento -> testar -> exportar.
+rm -f bin/test_menu_fluxo.json
+menu 1 exemplos/afn_exemplo.txt  4 0 n  5 1 n  9 2 n  T 3 t ab "" "" :sair  E 3 bin/test_menu_fluxo.json  0
+tem "[1] AFD completo"
+tem "afd_minimiza([1])"
+tem "afd_complemento([2])"
+tem "Salvo em bin/test_menu_fluxo.json"
+$RUNNER "$LFA" --mostra bin/test_menu_fluxo.json > /dev/null 2>&1 || { echo "  FALHOU tests/test_menu.sh: o fluxo exportado nao reabre"; falhou=1; }
+
+# 7) Uniao, intersecao e subtracao (issues #16/#17): calculam o produto de verdade.
+menu 1 exemplos/op_a.txt  1 exemplos/op_b.txt  6 0 1 n  7 0 1 n  8 0 1 n  L  0
+tem "[2] AFD completo      4 estados  afd_uniao([0], [1])"
+tem "[3] AFD completo      4 estados  afd_intersecao([0], [1])"
+tem "[4] AFD completo      4 estados  afd_subtracao([0], [1])"
+
 if [ "$falhou" -ne 0 ]; then printf '%-28s %s\n' "tests/test_menu.sh" "FALHOU"; exit 1; fi
 printf '%-28s %s\n' "tests/test_menu.sh" "ok"
