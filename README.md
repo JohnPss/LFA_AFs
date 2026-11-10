@@ -126,6 +126,14 @@ Os arquivos `.txt` de autômatos descrevem a linguagem em comentários `#`. JSON
 
 Os gabaritos foram escritos a partir das linguagens descritas acima. O teste verifica também as `palavras-teste` embutidas nos arquivos JSON. Para conferir um arquivo manualmente: `bin/lfa --mostra exemplos/catalogo.json` e `bin/lfa --mostra exemplos/operacoes.json`.
 
+### Como adicionar um caso novo (#22)
+
+1. Crie o arquivo em `exemplos/` (`.txt` ou `.json`) e, se for `.txt`, descreva a linguagem num comentário `#` no topo.
+2. Crie o gabarito homônimo em `tests/casos/esperados/<nome>.esperado` (sem a extensão do arquivo de origem). Formato: uma linha `ACEITA`/`REJEITADA` por palavra testada; `<epsilon>` para a palavra vazia. Se o arquivo tiver mais de um autômato (`.json`), separe cada bloco com uma linha `@ <nome-do-automato>` antes das palavras dele (use `@ -` quando só houver um autômato, como em `op_a.esperado` acima).
+3. Adicione o caminho do arquivo ao vetor `arquivos[]` em `tests/test_exemplos.c`.
+4. Rode `make test`: `tests/test_exemplos.c` carrega o arquivo, roda `aceita()` para cada palavra do gabarito e falha (saída ≠ 0) se alguma não bater. `tests/run_tests.sh` já propaga essa falha para `make test`.
+5. Se o caso cobrir uma operação específica (conversão, minimização, produto…), prefira também um teste dedicado em `tests/test_<modulo>.c` usando o oráculo por força bruta (`tests/equiv.h`, issue #21) — o gabarito escrito à mão cobre a leitura/simulação, o oráculo cobre a propriedade matemática da operação.
+
 ## Usar (menu)
 `bin/lfa` abre o menu. Ele guarda uma **lista de autômatos**: os carregados (a opção 1 carrega todos os autômatos presentes no arquivo) e os gerados pelas operações. Cada operação pede o índice do autômato na lista, ou de A e B nas operações 6–8. O resultado entra no fim da lista, a tabela é impressa e o menu oferece exportar.
 ```

@@ -3,6 +3,7 @@
 #include "teste.h"
 #include "equiv.h"
 #include "produto.h"
+#include "minimiza.h"
 
 /* Exercita os tres predicados na mesma base, sem alterar as entradas. */
 static void testa_par_basico(void) {
@@ -64,6 +65,37 @@ static void testa_identidades_e_vazio(void) {
     CHECA(equivalentes(&a, &sub, 8, contra) == 1);
 }
 
+/* exemplos/op_c.txt usa o alfabeto {b,c}, diferente do {a,b} de op_a: o
+ * alfabeto comum do produto deve unir os dois (issue #17). */
+static void testa_alfabetos_diferentes(void) {
+    Automato a, c, u, inter, sub;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/op_c.txt", &c) == 0);
+    CHECA(afd_uniao(&a, &c, &u) == 0);
+    CHECA(afd_intersecao(&a, &c, &inter) == 0);
+    CHECA(afd_subtracao(&a, &c, &sub) == 0);
+    CHECA(u.n_sim == 3 && u.alfa[0] == 'a' && u.alfa[1] == 'b' && u.alfa[2] == 'c');
+    CHECA(propriedade_uniao(&a, &c, &u, 8, contra) == 1);
+    CHECA(propriedade_intersecao(&a, &c, &inter, 8, contra) == 1);
+    CHECA(propriedade_subtracao(&a, &c, &sub, 8, contra) == 1);
+}
+
+/* A subtracao nao e comutativa e equivale a intersecao com o complemento,
+ * sobre o alfabeto comum (issue #17). */
+static void testa_subtracao_nao_comutativa_e_via_complemento(void) {
+    Automato a, b, sub_ab, sub_ba, nao_b, inter_comp;
+    char contra[TAM_PALAVRA];
+    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/op_b.txt", &b) == 0);
+    CHECA(afd_subtracao(&a, &b, &sub_ab) == 0);
+    CHECA(afd_subtracao(&b, &a, &sub_ba) == 0);
+    CHECA(equivalentes(&sub_ab, &sub_ba, 8, contra) == 0); /* A-B != B-A */
+    CHECA(afd_complemento(&b, &nao_b) == 0);
+    CHECA(afd_intersecao(&a, &nao_b, &inter_comp) == 0);
+    CHECA(equivalentes(&sub_ab, &inter_comp, 8, contra) == 1); /* A-B == A ∩ ¬B */
+}
+
 /* Ciclos de tamanhos coprimos alcancam todos os pares do produto. */
 static void monta_ciclo(Automato *a, int n) {
     auto_zera(a);
@@ -101,6 +133,8 @@ int main(void) {
     testa_par_basico();
     testa_alfabeto_e_incompleto();
     testa_identidades_e_vazio();
+    testa_alfabetos_diferentes();
+    testa_subtracao_nao_comutativa_e_via_complemento();
     testa_erros();
     return FIM_TESTES();
 }

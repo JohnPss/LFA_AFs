@@ -17,7 +17,7 @@ for fonte in tests/test_*.c; do
 done
 
 # Testes que rodam o programa inteiro (ex.: o menu pelo stdin).
-for script in tests/test_*.sh; do
+for script in tests/test_*.sh tests/fluxo.sh; do
     sh "$script" || falhou=1
 done
 
