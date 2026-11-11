@@ -178,6 +178,7 @@ Exemplo sem digitar nada: `printf '1\nexemplos/quadro_exemplo.json\n4\n0\nn\n0\n
 Issues compartilhadas por todos: #4 (aprovar formato), #23, #25, #27, #28, #29. O `.github/CODEOWNERS` pede a revisão do anel automaticamente.
 
 ## Organização do time
+- Relatório técnico: [`docs/relatorio.md`](docs/relatorio.md)
 - Plano completo: [`docs/PLANO.md`](docs/PLANO.md)
 - Como contribuir (branches, commits, PRs, revisão): [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - Quadro Kanban: aba **Projects** do repositório · Issues por milestone M0–M4.
