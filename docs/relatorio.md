@@ -147,21 +147,23 @@ flowchart LR
       out.delta[q][LAMBDA] <- 0
   ```
 - **Exemplo (`exemplos/afnlambda_exemplo.txt` — linguagem `a*b*`):**
-
-```mermaid
-flowchart LR
-    subgraph Antes["Antes (AFN-λ)"]
-        q0(("q0")) -- "a" --> q0
-        q0 -- "λ" --> q1((("q1")))
+  - **Antes (AFN-λ):**
+    ```mermaid
+    flowchart LR
+        ini(["início"]) --> q0(("q0"))
+        q0 -- "a" --> q0
+        q0 -- "λ (&)" --> q1((("q1")))
         q1 -- "b" --> q1
-    end
-    subgraph Depois["Depois (AFN sem λ)"]
-        p0((("q0"))) -- "a" --> p0
-        p0 -- "a" --> p1((("q1")))
-        p0 -- "b" --> p1
-        p1 -- "b" --> p1
-    end
-```
+    ```
+  - **Depois (AFN sem λ — `q0` torna-se final e ganha transições diretas por `a` e `b` até `q1`):**
+    ```mermaid
+    flowchart LR
+        ini(["início"]) --> q0((("q0")))
+        q0 -- "a" --> q0
+        q0 -- "a" --> q1((("q1")))
+        q0 -- "b" --> q1
+        q1 -- "b" --> q1
+    ```
 
 ---
 
