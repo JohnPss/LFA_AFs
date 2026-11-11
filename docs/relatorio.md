@@ -123,11 +123,11 @@ O parser JSON foi implementado do zero em C99 por **descida recursiva** sobre um
 
 ```mermaid
 flowchart LR
-    ini([""]) --> qi((qi))
-    qi -- "λ (&)" --> q0((q0))
-    qi -- "λ (&)" --> p0((p0))
-    q0 -- "a" --> q1(((q1)))
-    p0 -- "b" --> p1(((p1)))
+    ini(["início"]) --> qi(("qi"))
+    qi -- "λ (&)" --> q0(("q0"))
+    qi -- "λ (&)" --> p0(("p0"))
+    q0 -- "a" --> q1((("q1")))
+    p0 -- "b" --> p1((("p1")))
 ```
 
 ---
@@ -150,14 +150,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph "Antes (AFN-λ)"
-        q0((q0)) -- "a" --> q0
-        q0 -- "λ" --> q1(((q1)))
+    subgraph Antes["Antes (AFN-λ)"]
+        q0(("q0")) -- "a" --> q0
+        q0 -- "λ" --> q1((("q1")))
         q1 -- "b" --> q1
     end
-    subgraph "Depois (AFN sem λ)"
-        p0(((q0))) -- "a" --> p0
-        p0 -- "a" --> p1(((q1)))
+    subgraph Depois["Depois (AFN sem λ)"]
+        p0((("q0"))) -- "a" --> p0
+        p0 -- "a" --> p1((("q1")))
         p0 -- "b" --> p1
         p1 -- "b" --> p1
     end
@@ -236,9 +236,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    q0(((q0))) -- "a" --> q1(((q1)))
-    q0 -- "b" --> m(((morto)))
-    q1 -- "b" --> q2((q2))
+    q0((("q0"))) -- "a" --> q1((("q1")))
+    q0 -- "b" --> m((("morto")))
+    q1 -- "b" --> q2(("q2"))
     q1 -- "a" --> m
     q2 -- "a,b" --> m
     m -- "a,b" --> m
