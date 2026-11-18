@@ -7,7 +7,7 @@
 
 static void testa_conversao_afn_exemplo(void) {
     Automato entrada, saida;
-    CHECA(auto_le("exemplos/afn_exemplo.txt", &entrada) == 0);
+    CHECA(auto_le("exemplos/afn_exemplo.json", &entrada) == 0);
     CHECA(afn_para_afd(&entrada, &saida) == 0);
     CHECA(saida.n_est == 3);
     CHECA(auto_e_afd(&saida));

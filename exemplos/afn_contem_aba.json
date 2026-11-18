@@ -1,0 +1,21 @@
+{
+  "afn_contem_aba": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2", "q3"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q3"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "a"],
+      ["q0", "q0", "b"],
+      ["q1", "q2", "b"],
+      ["q2", "q3", "a"],
+      ["q3", "q3", "a"],
+      ["q3", "q3", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["aba", "aaba", "abab"],
+      "rejeitadas": ["", "ab", "baa"]
+    }
+  }
+}

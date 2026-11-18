@@ -1,4 +1,4 @@
-/* io.h - leitura de arquivos (.json e .txt legado) e impressao em tabela. Dono: P1 */
+/* io.h - leitura de automatos (.json) e impressao em tabela. Dono: P1 */
 #ifndef IO_H
 #define IO_H
 
@@ -16,7 +16,7 @@ typedef struct {
     char rejeitadas[MAX_PALAVRAS][TAM_PALAVRA];
 } PalavrasTeste;
 
-/* Contrato: o formato vem da extensao (.json ou .txt legado). Devolvem 0 em sucesso e != 0 em
+/* Contrato: so .json (outra extensao e recusada com aviso). Devolvem 0 em sucesso e != 0 em
  * erro, com mensagem arquivo:linha em stderr. auto_le carrega o primeiro automato do arquivo;
  * auto_le_arquivo carrega todos (ate `max`) e preenche `*n`, `nomes` e `testes` (podem ser NULL). */
 int  auto_le(const char *arq, Automato *a);       /* 0 = ok; != 0 erro */

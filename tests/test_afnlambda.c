@@ -77,12 +77,12 @@ static void testa_fecho_autolaco_e_multiplos_destinos(void) {
     CHECA(conj_conta(f0) == 4);
 }
 
-/* 4. Testa a conversao do arquivo exemplos/afnlambda_exemplo.txt */
+/* 4. Testa a conversao do arquivo exemplos/afnlambda_exemplo.json */
 static void testa_conversao_exemplo(void) {
     Automato in, out;
 
     /* Le o arquivo de exemplo */
-    CHECA(auto_le("exemplos/afnlambda_exemplo.txt", &in) == 0);
+    CHECA(auto_le("exemplos/afnlambda_exemplo.json", &in) == 0);
 
     /* Converte AFN-lambda para AFN */
     CHECA(afnlambda_para_afn(&in, &out) == 0);

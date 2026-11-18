@@ -1,8 +1,7 @@
-/* exporta.c - item 10: salvar automatos em arquivo (.txt, .dot, .jff, .json).
- *   .txt   mesmo formato lido por auto_le (legado)
+/* exporta.c - item 10: salvar automatos em arquivo (.json, .dot, .jff).
+ *   .json  formato JSON com multiplos automatos e palavras-teste (reimportavel)
  *   .dot   Graphviz, para desenhar
  *   .jff   JFLAP, para abrir e testar no JFLAP
- *   .json  formato JSON com multiplos automatos e palavras-teste
  * Todas retornam 0 se ok ou 1 com mensagem em stderr. */
 #include <stdio.h>
 #include <string.h>
@@ -32,43 +31,6 @@ static int coluna_valida(const Automato *a, int s) { return s < a->n_sim || s ==
 
 /* Caractere da coluna s: o simbolo do alfabeto, ou '&' para lambda. */
 static char simbolo(const Automato *a, int s) { return s == LAMBDA ? '&' : a->alfa[s]; }
-
-/* ---------- .txt ---------- */
-
-/* Escreve " nome1 nome2 ..." para cada estado do conjunto. */
-static void txt_conjunto(FILE *f, const Automato *a, Conj c) {
-    for (int q = 0; q < a->n_est; q++)
-        if (CONJ_TEM(c, q)) fprintf(f, " %s", a->nome[q]);
-}
-
-/* Uma linha por (estado, simbolo) com destinos: "origem simbolo destino ...". */
-static void txt_transicoes(FILE *f, const Automato *a) {
-    fprintf(f, "transicoes:\n");
-    for (int q = 0; q < a->n_est; q++)
-        for (int s = 0; s <= LAMBDA; s++) {
-            if (!coluna_valida(a, s) || !a->delta[q][s]) continue;
-            fprintf(f, "%s %c", a->nome[q], simbolo(a, s));
-            txt_conjunto(f, a, a->delta[q][s]);
-            fprintf(f, "\n");
-        }
-}
-
-/* Salva no formato .txt legado; auto_le le de volta o mesmo automato (ida e volta sem perda). */
-int auto_salva_txt(const Automato *a, const char *arq) {
-    FILE *f = abre(arq);
-    if (!f) return 1;
-    fprintf(f, "alfabeto:");
-    for (int s = 0; s < a->n_sim; s++) fprintf(f, " %c", a->alfa[s]);
-    fprintf(f, "\nestados:");
-    txt_conjunto(f, a, conj_todos(a->n_est));
-    fprintf(f, "\niniciais:");
-    txt_conjunto(f, a, a->ini);
-    fprintf(f, "\nfinais:");
-    txt_conjunto(f, a, a->fin);
-    fprintf(f, "\n");
-    txt_transicoes(f, a);
-    return fecha(f, arq);
-}
 
 /* ---------- .dot (Graphviz) ---------- */
 

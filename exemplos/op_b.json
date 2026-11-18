@@ -1,0 +1,18 @@
+{
+  "op_b": {
+    "alfabeto": ["a", "b"],
+    "estados": ["nao_b", "fim_b"],
+    "estados-iniciais": ["nao_b"],
+    "estados-finais": ["fim_b"],
+    "transicoes": [
+      ["nao_b", "nao_b", "a"],
+      ["nao_b", "fim_b", "b"],
+      ["fim_b", "nao_b", "a"],
+      ["fim_b", "fim_b", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["b", "ab", "bb"],
+      "rejeitadas": ["", "a", "ba"]
+    }
+  }
+}

@@ -104,7 +104,7 @@ static void testa_remove_inalcancaveis(void) {
 /* Complemento de AFD incompleto (morto implicito vira final) e duplo complemento. */
 static void testa_complemento_incompleto_e_duplo(void) {
     Automato in, comp, comp2;
-    CHECA(auto_le("exemplos/complemento_incompleto.txt", &in) == 0);
+    CHECA(auto_le("exemplos/complemento_incompleto.json", &in) == 0);
     CHECA(!auto_e_completo(&in));
     CHECA(afd_complemento(&in, &comp) == 0);
     CHECA(auto_e_afd(&comp) && auto_e_completo(&comp));
@@ -155,7 +155,7 @@ static void testa_complemento_64_estados(void) {
 /* 3 exemplos classicos conferidos (Hopcroft 8->5, a*ba* 6->3, mod 4 par 4->2) + idempotencia. */
 static void testa_minimiza_classicos(void) {
     Automato in, min, min2;
-    CHECA(auto_le("exemplos/min_hopcroft.txt", &in) == 0);
+    CHECA(auto_le("exemplos/min_hopcroft.json", &in) == 0);
     CHECA(afd_minimiza(&in, &min) == 0);
     CHECA(auto_e_afd(&min) && auto_e_completo(&min));
     CHECA(min.n_est == 5 && strcmp(min.nome[0], "{A,E}") == 0 && strcmp(min.nome[1], "{B,H}") == 0);
@@ -163,7 +163,7 @@ static void testa_minimiza_classicos(void) {
     CHECA(afd_minimiza(&min, &min2) == 0);
     CHECA(min2.n_est == min.n_est && memcmp(min2.delta, min.delta, sizeof min.delta) == 0);
 
-    CHECA(auto_le("exemplos/min_6estados.txt", &in) == 0);
+    CHECA(auto_le("exemplos/min_6estados.json", &in) == 0);
     CHECA(afd_minimiza(&in, &min) == 0);
     CHECA(min.n_est == 3 && strcmp(min.nome[0], "{q0,q1}") == 0 && strcmp(min.nome[1], "{q2,q3,q4}") == 0);
     CHECA(mesma_linguagem(&in, &min));

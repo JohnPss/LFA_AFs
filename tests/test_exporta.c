@@ -1,10 +1,9 @@
-/* Testes do item 10: exportar .txt, .dot, .jff e .json (ida e volta). */
+/* Testes do item 10: exportar .json (ida e volta), .dot e .jff. */
 #include <string.h>
 #include "teste.h"
 #include "io.h"
 #include "exporta.h"
 
-#define TMP_TXT  "bin/test_exporta.txt"
 #define TMP_DOT  "bin/test_exporta.dot"
 #define TMP_JFF  "bin/test_exporta.jff"
 #define TMP_JSON "bin/test_exporta.json"
@@ -20,12 +19,6 @@ static int iguais(const Automato *x, const Automato *y) {
             if ((s < x->n_sim || s == LAMBDA) && x->delta[q][s] != y->delta[q][s]) return 0;
     }
     return 1;
-}
-
-/* Salva em .txt, le de volta e compara com o original. */
-static int ida_e_volta_txt(const Automato *a) {
-    Automato b;
-    return auto_salva_txt(a, TMP_TXT) == 0 && auto_le(TMP_TXT, &b) == 0 && iguais(a, &b);
 }
 
 /* Salva em .json, le de volta e compara com o original. */
@@ -46,16 +39,15 @@ static int contem(const char *arq, const char *trecho) {
 
 static void testa_ida_e_volta_arquivos(void) {
     static const char *ARQS[] = {
-        "exemplos/afn_exemplo.txt", "exemplos/afnlambda_exemplo.txt",
-        "tests/casos/validos/formato_livre.txt",        /* 2 iniciais, sem finais, lambda */
-        "tests/casos/validos/limite_64_estados.txt",    /* 64 estados de nome longo */
+        "exemplos/afn_exemplo.json", "exemplos/afnlambda_exemplo.json",
+        "exemplos/multi_inicial.json", "exemplos/min_hopcroft.json",
+        "tests/casos/validos/finais_vazio.json",           /* 2 iniciais, sem finais, lambda */
+        "tests/casos/validos/limite_64_estados.json",    /* 64 estados de nome longo */
         "exemplos/quadro_exemplo.json",
     };
     for (int i = 0; i < (int)(sizeof ARQS / sizeof ARQS[0]); i++) {
         Automato a;
         CHECA(auto_le(ARQS[i], &a) == 0);
-        if (!ida_e_volta_txt(&a)) printf("  ida e volta txt falhou: %s\n", ARQS[i]);
-        CHECA(ida_e_volta_txt(&a));
         if (!ida_e_volta_json(&a)) printf("  ida e volta json falhou: %s\n", ARQS[i]);
         CHECA(ida_e_volta_json(&a));
     }
@@ -105,7 +97,6 @@ static void monta_nomes_gerados(Automato *a) {
 static void testa_nomes_gerados(void) {
     Automato a;
     monta_nomes_gerados(&a);
-    CHECA(ida_e_volta_txt(&a));
     CHECA(ida_e_volta_json(&a));
     CHECA(auto_salva_dot(&a, TMP_DOT) == 0);
     CHECA(contem(TMP_DOT, "\"{q0,q1}\" -> \"q0,p1\" [label=\"0\"];"));
@@ -114,7 +105,7 @@ static void testa_nomes_gerados(void) {
     CHECA(contem(TMP_DOT, "__ini0 -> \"{q0,q1}\";"));
 }
 
-/* Escape de aspas e barras em simbolos e nomes de estados no round-trip JSON e TXT. */
+/* Escape de aspas e barras em simbolos e nomes de estados no round-trip JSON. */
 static void testa_escape_json_simbolos_e_nomes(void) {
     Automato a;
     auto_zera(&a);
@@ -128,12 +119,11 @@ static void testa_escape_json_simbolos_e_nomes(void) {
     auto_adiciona_transicao(&a, 1, 1, 0);
     auto_adiciona_transicao(&a, 0, LAMBDA, 1);
     CHECA(ida_e_volta_json(&a));
-    CHECA(ida_e_volta_txt(&a));
 }
 
 static void testa_dot_e_jff_com_lambda(void) {
     Automato a;
-    CHECA(auto_le("exemplos/afnlambda_exemplo.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afnlambda_exemplo.json", &a) == 0);
     CHECA(auto_salva_dot(&a, TMP_DOT) == 0);
     CHECA(contem(TMP_DOT, "\"q0\" -> \"q1\" [label=\"\xCE\xBB\"];"));
     CHECA(auto_salva_jff(&a, TMP_JFF) == 0);
@@ -146,10 +136,9 @@ static void testa_dot_e_jff_com_lambda(void) {
 /* Erros: JFLAP com 2 iniciais e pasta inexistente retornam != 0 sem crash. */
 static void testa_erros(void) {
     Automato a;
-    CHECA(auto_le("tests/casos/validos/formato_livre.txt", &a) == 0);
-    fprintf(stderr, "(os 5 erros abaixo sao esperados pelo teste)\n");
+    CHECA(auto_le("tests/casos/validos/finais_vazio.json", &a) == 0);
+    fprintf(stderr, "(os 4 erros abaixo sao esperados pelo teste)\n");
     CHECA(auto_salva_jff(&a, TMP_JFF) != 0);
-    CHECA(auto_salva_txt(&a, "bin/pasta_que_nao_existe/x.txt") != 0);
     CHECA(auto_salva_dot(&a, "bin/pasta_que_nao_existe/x.dot") != 0);
     CHECA(auto_salva_json(&a, "bin/pasta_que_nao_existe/x.json") != 0);
     a.ini = CONJ_UNITARIO(0);

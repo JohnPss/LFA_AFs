@@ -53,7 +53,7 @@ static int equivalentes(const Automato *x, const Automato *y) {
 /* Com 2 iniciais: +1 estado "qi", que vira o unico inicial e vai por lambda aos antigos. */
 static void testa_dois_iniciais(void) {
     Automato in, out;
-    CHECA(auto_le("exemplos/multi_inicial.txt", &in) == 0);
+    CHECA(auto_le("exemplos/multi_inicial.json", &in) == 0);
     CHECA(multi_ini_para_afnlambda(&in, &out) == 0);
     CHECA(out.n_est == in.n_est + 1);
     CHECA(strcmp(out.nome[4], "qi") == 0);
@@ -70,7 +70,7 @@ static void testa_dois_iniciais(void) {
 /* Com 1 inicial: devolve uma copia, sem estado novo. */
 static void testa_um_inicial(void) {
     Automato in, out;
-    CHECA(auto_le("exemplos/afn_exemplo.txt", &in) == 0);
+    CHECA(auto_le("exemplos/afn_exemplo.json", &in) == 0);
     CHECA(multi_ini_para_afnlambda(&in, &out) == 0);
     CHECA(out.n_est == in.n_est && out.ini == in.ini && out.fin == in.fin);
     for (int q = 0; q < in.n_est; q++)

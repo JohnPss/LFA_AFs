@@ -61,7 +61,7 @@ static void monta_produto_ab(Automato *p, Conj fin_mask) {
 static void testa_cadeia_conversoes_e_exportacao(void) {
     Automato m, l, n, d, min, comp, reimp;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/multi_inicial.txt", &m) == 0);
+    CHECA(auto_le("exemplos/multi_inicial.json", &m) == 0);
     CHECA(multi_ini_para_afnlambda(&m, &l) == 0);
     CHECA(afnlambda_para_afn(&l, &n) == 0);
     CHECA(afn_para_afd(&n, &d) == 0);

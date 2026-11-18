@@ -1,8 +1,0 @@
-# AFD incompleto sobre {a,b}: aceita exatamente a palavra "a".
-# Transicoes ausentes rejeitam a palavra.
-alfabeto: a b
-estados: inicio final
-iniciais: inicio
-finais: final
-transicoes:
-inicio a final

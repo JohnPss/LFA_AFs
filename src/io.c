@@ -1,4 +1,4 @@
-/* io.c - leitura de arquivos (.json e .txt) e impressao em tabela.
+/* io.c - leitura de arquivos .json e impressao em tabela.
  *
  * Formato JSON do professor (multiplos automatos por arquivo):
  * {
@@ -13,31 +13,18 @@
  * }
  * Regras: transicao = [origem, destino, simbolo]; '&' = lambda;
  * conjuntos aceitam [] e {}; chaves em qualquer ordem; palavras-teste opcional.
- * Formato legado .txt preservado para retrocompatibilidade.
+ * Automatos so sao lidos de .json (o .txt fica apenas para listas de palavras, ver simula.c).
  */
 #include <stdarg.h>
 #include <string.h>
 #include "io.h"
 
-#define TAM_LINHA      4096
 #define TAM_CELULA     (MAX_EST * (TAM_NOME + 1) + 3)
 #define TAM_TOKEN      512
 #define MAX_JSON_TRANS 8192
-#define SEPARA         " \t"
 
-static const char *CHAVES[] = {"alfabeto", "estados", "iniciais", "finais", "transicoes"};
 static char msg[256];
 static int ultimo_erro_linha = 0;
-
-/* Monta mensagem de erro formatada. */
-static const char *erro(const char *fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(msg, sizeof msg, fmt, args);
-    va_end(args);
-    ultimo_erro_linha = 0;
-    return msg;
-}
 
 /* Monta erro associado a uma linha especifica do arquivo. */
 static const char *erro_linha(int linha, const char *fmt, ...) {
@@ -49,27 +36,7 @@ static const char *erro_linha(int linha, const char *fmt, ...) {
     return msg;
 }
 
-/* Corta o comentario (#...) e o fim de linha (\n ou \r\n do Windows). */
-static void limpa_linha(char *s) { s[strcspn(s, "#\r\n")] = '\0'; }
-
-/* Remove espacos e tabs do inicio e do fim; devolve o novo inicio. */
-static char *apara(char *s) {
-    char *fim;
-    while (*s == ' ' || *s == '\t') s++;
-    fim = s + strlen(s);
-    while (fim > s && (fim[-1] == ' ' || fim[-1] == '\t')) *--fim = '\0';
-    return s;
-}
-
-/* Se a linha for "chave: resto", devolve resto; senao NULL. */
-static char *tira_chave(char *linha, const char *chave) {
-    char *dois_pontos = strchr(linha, ':');
-    if (!dois_pontos) return NULL;
-    *dois_pontos = '\0';
-    return strcmp(apara(linha), chave) == 0 ? dois_pontos + 1 : NULL;
-}
-
-/* ---------- parser .txt (legado) ---------- */
+/* ---------- validacao de nomes ---------- */
 
 /* Caractere valido em nome de estado ou simbolo (sem espaco, controle ou '#'). */
 static int char_valido(unsigned char c) {
@@ -82,104 +49,6 @@ static int nome_estado_valido(const char *s) {
     for (; *s; s++)
         if (!char_valido((unsigned char)*s)) return 0;
     return 1;
-}
-
-/* "alfabeto: a b c" - cada simbolo tem 1 caractere; '&' e reservado para lambda. */
-static const char *le_alfabeto_txt(Automato *a, char *resto) {
-    for (char *t = strtok(resto, SEPARA); t; t = strtok(NULL, SEPARA)) {
-        unsigned char c = (unsigned char)t[0];
-        if (strlen(t) != 1 || c == '&' || !char_valido(c) || c >= 128)
-            return erro("simbolo invalido '%s' (use 1 caractere; '&' e reservado para lambda)", t);
-        if (auto_indice_simbolo(a, t[0]) >= 0) return erro("simbolo repetido '%s'", t);
-        if (auto_adiciona_simbolo(a, t[0]) < 0) return erro("mais de %d simbolos", MAX_SIM);
-    }
-    return NULL;
-}
-
-/* "estados: q0 q1" - nomes distintos com ate TAM_NOME-1 caracteres. */
-static const char *le_estados_txt(Automato *a, char *resto) {
-    for (char *t = strtok(resto, SEPARA); t; t = strtok(NULL, SEPARA)) {
-        if (strlen(t) >= TAM_NOME)
-            return erro("nome de estado muito longo '%s' (maximo %d caracteres)", t, TAM_NOME - 1);
-        if (!nome_estado_valido(t)) return erro("nome de estado invalido '%s'", t);
-        if (auto_indice_estado(a, t) >= 0) return erro("estado repetido '%s'", t);
-        if (auto_adiciona_estado(a, t) < 0) return erro("mais de %d estados", MAX_EST);
-    }
-    return a->n_est == 0 ? "nenhum estado declarado" : NULL;
-}
-
-/* Lista de nomes de estados ja declarados; liga o bit de cada um em *c. */
-static const char *le_conjunto_txt(Automato *a, char *resto, Conj *c) {
-    for (char *t = strtok(resto, SEPARA); t; t = strtok(NULL, SEPARA)) {
-        int q = auto_indice_estado(a, t);
-        if (q < 0) return erro("estado nao declarado '%s'", t);
-        *c |= CONJ_UNITARIO(q);
-    }
-    return NULL;
-}
-
-/* "origem simbolo destino [destino ...]"; simbolo '&' vai para a coluna LAMBDA. */
-static const char *le_transicao_txt(Automato *a, char *linha) {
-    char *orig = strtok(linha, SEPARA);
-    char *simb = strtok(NULL, SEPARA);
-    char *t = strtok(NULL, SEPARA);
-    int q, s;
-    if (!t) return "transicao incompleta (use: origem simbolo destino [destino ...])";
-    if ((q = auto_indice_estado(a, orig)) < 0) return erro("estado nao declarado '%s'", orig);
-    if (strcmp(simb, "&") == 0) s = LAMBDA;
-    else if (strlen(simb) != 1 || (s = auto_indice_simbolo(a, simb[0])) < 0)
-        return erro("simbolo fora do alfabeto '%s'", simb);
-    for (; t; t = strtok(NULL, SEPARA)) {
-        int d = auto_indice_estado(a, t);
-        if (d < 0) return erro("estado nao declarado '%s'", t);
-        auto_adiciona_transicao(a, q, s, d);
-    }
-    return NULL;
-}
-
-/* Trata uma linha nao vazia do .txt de acordo com a etapa atual. */
-static const char *processa_linha_txt(Automato *a, char *linha, int *etapa) {
-    const char *err;
-    char *resto;
-    if (*etapa == 5) return le_transicao_txt(a, linha);
-    if (!(resto = tira_chave(linha, CHAVES[*etapa])))
-        return erro("esperado '%s:'", CHAVES[*etapa]);
-    switch (*etapa) {
-    case 0:  err = le_alfabeto_txt(a, resto); break;
-    case 1:  err = le_estados_txt(a, resto); break;
-    case 2:  err = le_conjunto_txt(a, resto, &a->ini);
-             if (!err && a->ini == CONJ_VAZIO) err = "nenhum estado inicial";
-             break;
-    case 3:  err = le_conjunto_txt(a, resto, &a->fin); break;
-    default: err = *apara(resto) ? "nada deve vir depois de 'transicoes:' na mesma linha" : NULL;
-    }
-    (*etapa)++;
-    return err;
-}
-
-/* Leitura legada linha a linha para formato .txt. */
-static int auto_le_txt(const char *arq, Automato *a) {
-    char linha[TAM_LINHA];
-    const char *err = NULL;
-    int nlinha = 0, etapa = 0;
-    FILE *f = fopen(arq, "r");
-    if (!f) {
-        fprintf(stderr, "%s: nao foi possivel abrir o arquivo\n", arq);
-        return 1;
-    }
-    auto_zera(a);
-    while (!err && fgets(linha, sizeof linha, f)) {
-        char *s;
-        nlinha++;
-        if (!strchr(linha, '\n') && !feof(f)) { err = "linha muito longa"; break; }
-        limpa_linha(linha);
-        s = apara(linha);
-        if (*s) err = processa_linha_txt(a, s, &etapa);
-    }
-    fclose(f);
-    if (err) fprintf(stderr, "%s:%d: %s\n", arq, nlinha, err);
-    else if (etapa < 5) fprintf(stderr, "%s: faltou a linha '%s:'\n", arq, CHAVES[etapa]);
-    return err || etapa < 5;
 }
 
 /* ---------- parser JSON ---------- */
@@ -637,40 +506,28 @@ static int auto_le_json(const char *arq, Automato *lista, char nomes[][TAM_AUTO_
 
 /* ---------- funcoes publicas de leitura ---------- */
 
-/* Le automato unico de arquivo .txt ou primeiro automato de .json. */
-int auto_le(const char *arq, Automato *a) {
+/* Automatos so entram por .json; qualquer outra extensao e recusada com aviso. */
+static int extensao_json(const char *arq) {
     const char *ext = strrchr(arq, '.');
-    if (ext && strcmp(ext, ".json") == 0) {
-        static Automato lista[MAX_EST];
-        int n = 0;
-        if (auto_le_json(arq, lista, NULL, NULL, MAX_EST, &n) != 0) return 1;
-        *a = lista[0];
-        return 0;
-    }
-    return auto_le_txt(arq, a);
+    if (ext && strcmp(ext, ".json") == 0) return 1;
+    fprintf(stderr, "%s: formato nao suportado (automatos so podem ser lidos de arquivos .json)\n", arq);
+    return 0;
 }
 
-/* Le varios automatos do arquivo (.json com varios ou .txt com um). */
+/* Le o primeiro automato de um arquivo .json. */
+int auto_le(const char *arq, Automato *a) {
+    static Automato lista[MAX_EST];
+    int n = 0;
+    if (!extensao_json(arq) || auto_le_json(arq, lista, NULL, NULL, MAX_EST, &n) != 0) return 1;
+    *a = lista[0];
+    return 0;
+}
+
+/* Le todos os automatos de um arquivo .json (ate max). */
 int auto_le_arquivo(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
                     PalavrasTeste *testes, int max, int *n) {
-    const char *ext = strrchr(arq, '.');
-    if (ext && strcmp(ext, ".json") == 0) {
-        return auto_le_json(arq, lista, nomes, testes, max, n);
-    }
-    if (max < 1) return 1;
-    int r = auto_le_txt(arq, &lista[0]);
-    if (r == 0) {
-        *n = 1;
-        if (nomes) {
-            strncpy(nomes[0], arq, TAM_AUTO_NOME - 1);
-            nomes[0][TAM_AUTO_NOME - 1] = '\0';
-        }
-        if (testes) {
-            testes[0].n_aceitas = 0;
-            testes[0].n_rejeitadas = 0;
-        }
-    }
-    return r;
+    if (!extensao_json(arq)) return 1;
+    return auto_le_json(arq, lista, nomes, testes, max, n);
 }
 
 /* ---------- impressao ---------- */

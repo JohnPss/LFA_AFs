@@ -9,8 +9,8 @@
 static void testa_par_basico(void) {
     Automato a, b, u, inter, sub, copia_a, copia_b;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
-    CHECA(auto_le("exemplos/op_b.txt", &b) == 0);
+    CHECA(auto_le("exemplos/op_a.json", &a) == 0);
+    CHECA(auto_le("exemplos/op_b.json", &b) == 0);
     copia_a = a; copia_b = b;
     CHECA(afd_uniao(&a, &b, &u) == 0);
     CHECA(afd_intersecao(&a, &b, &inter) == 0);
@@ -27,7 +27,7 @@ static void testa_par_basico(void) {
 static void testa_alfabeto_e_incompleto(void) {
     Automato a, b, u, inter;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/op_a.json", &a) == 0);
     auto_zera(&b);
     auto_adiciona_simbolo(&b, 'c');
     auto_adiciona_estado(&b, "sem_c");
@@ -48,7 +48,7 @@ static void testa_alfabeto_e_incompleto(void) {
 static void testa_identidades_e_vazio(void) {
     Automato a, vazio, u, inter, sub;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/op_a.json", &a) == 0);
     CHECA(afd_uniao(&a, &a, &u) == 0);
     CHECA(afd_intersecao(&a, &a, &inter) == 0);
     CHECA(afd_subtracao(&a, &a, &sub) == 0);
@@ -65,13 +65,13 @@ static void testa_identidades_e_vazio(void) {
     CHECA(equivalentes(&a, &sub, 8, contra) == 1);
 }
 
-/* exemplos/op_c.txt usa o alfabeto {b,c}, diferente do {a,b} de op_a: o
+/* exemplos/op_c.json usa o alfabeto {b,c}, diferente do {a,b} de op_a: o
  * alfabeto comum do produto deve unir os dois (issue #17). */
 static void testa_alfabetos_diferentes(void) {
     Automato a, c, u, inter, sub;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
-    CHECA(auto_le("exemplos/op_c.txt", &c) == 0);
+    CHECA(auto_le("exemplos/op_a.json", &a) == 0);
+    CHECA(auto_le("exemplos/op_c.json", &c) == 0);
     CHECA(afd_uniao(&a, &c, &u) == 0);
     CHECA(afd_intersecao(&a, &c, &inter) == 0);
     CHECA(afd_subtracao(&a, &c, &sub) == 0);
@@ -86,8 +86,8 @@ static void testa_alfabetos_diferentes(void) {
 static void testa_subtracao_nao_comutativa_e_via_complemento(void) {
     Automato a, b, sub_ab, sub_ba, nao_b, inter_comp;
     char contra[TAM_PALAVRA];
-    CHECA(auto_le("exemplos/op_a.txt", &a) == 0);
-    CHECA(auto_le("exemplos/op_b.txt", &b) == 0);
+    CHECA(auto_le("exemplos/op_a.json", &a) == 0);
+    CHECA(auto_le("exemplos/op_b.json", &b) == 0);
     CHECA(afd_subtracao(&a, &b, &sub_ab) == 0);
     CHECA(afd_subtracao(&b, &a, &sub_ba) == 0);
     CHECA(equivalentes(&sub_ab, &sub_ba, 8, contra) == 0); /* A-B != B-A */

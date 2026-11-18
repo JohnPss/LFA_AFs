@@ -1,0 +1,14 @@
+{
+  "finais_vazio": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2"],
+    "estados-iniciais": ["q0", "q2"],
+    "estados-finais": [],
+    "transicoes": [
+      ["q0", "q1", "a"],
+      ["q0", "q2", "a"],
+      ["q1", "q2", "&"],
+      ["q2", "q0", "b"]
+    ]
+  }
+}

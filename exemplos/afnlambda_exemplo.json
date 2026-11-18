@@ -1,0 +1,17 @@
+{
+  "afnlambda_exemplo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q1"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "&"],
+      ["q1", "q1", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "a", "b", "aab", "abb"],
+      "rejeitadas": ["ba", "aba", "bba"]
+    }
+  }
+}

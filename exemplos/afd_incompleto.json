@@ -1,0 +1,15 @@
+{
+  "afd_incompleto": {
+    "alfabeto": ["a", "b"],
+    "estados": ["inicio", "final"],
+    "estados-iniciais": ["inicio"],
+    "estados-finais": ["final"],
+    "transicoes": [
+      ["inicio", "final", "a"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["a"],
+      "rejeitadas": ["", "b", "aa", "ab"]
+    }
+  }
+}

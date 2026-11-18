@@ -1,14 +1,25 @@
 /* main.c - menu interativo e modos nao interativos. Dono: P1.
  * Modos nao interativos (usados nos testes e no CI):
  *   bin/lfa --selftest            verifica que o binario roda
- *   bin/lfa --mostra <arquivo>    le o automato e imprime a tabela
+ *   bin/lfa --mostra <arq.json>   le os automatos e imprime as tabelas
  * Sem argumentos: menu. Ele guarda uma lista de automatos (carregados ou
  * gerados); cada operacao escolhe os automatos pelo indice na lista e o
- * resultado entra no fim dela. Toda entrada do usuario e lida com fgets. */
+ * resultado entra no fim dela. Toda entrada do usuario e lida com fgets.
+ * Automatos entram so por .json; exportacoes vao sempre para a pasta output/
+ * (criada se faltar; a variavel de ambiente LFA_SAIDA troca a pasta, usado nos testes). */
+#define _POSIX_C_SOURCE 200809L   /* mkdir() do POSIX, para criar a pasta de saida */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <errno.h>
+#ifdef _WIN32
+#include <direct.h>
+#define cria_pasta(p) _mkdir(p)
+#else
+#include <sys/stat.h>
+#define cria_pasta(p) mkdir((p), 0755)
+#endif
 #include "automato.h"
 #include "io.h"
 #include "conv.h"
@@ -19,6 +30,7 @@
 
 #define MAX_LISTA 32    /* automatos guardados no menu */
 #define TAM_ENTRADA 256 /* linha digitada pelo usuario */
+#define PASTA_SAIDA "output"
 
 typedef int (*Unaria)(const Automato *in, Automato *out);
 typedef int (*Binaria)(const Automato *a, const Automato *b, Automato *out);
@@ -121,23 +133,40 @@ static int exige_afd(int i) {
 
 /* ---------- opcoes do menu ---------- */
 
-/* Salva lista[i]; o formato sai da extensao: .json, .txt, .dot ou .jff. */
+/* Pasta onde as exportacoes sao gravadas: output/ (ou $LFA_SAIDA, se definida). */
+static const char *pasta_saida(void) {
+    const char *p = getenv("LFA_SAIDA");
+    return p && *p ? p : PASTA_SAIDA;
+}
+
+/* Cria a pasta de saida se ainda nao existir; 0 = ok. */
+static int garante_pasta(const char *pasta) {
+    if (cria_pasta(pasta) == 0 || errno == EEXIST) return 0;
+    fprintf(stderr, "%s: nao foi possivel criar a pasta de saida\n", pasta);
+    return 1;
+}
+
+/* Salva lista[i] em output/<nome>; o formato sai da extensao: .json, .dot ou .jff. */
 static void exporta(int i) {
-    char arq[TAM_ENTRADA];
-    const char *ext;
+    char nome[TAM_ENTRADA], arq[2 * TAM_ENTRADA];
+    const char *ext, *pasta = pasta_saida();
     int r;
-    if (!le_linha("Arquivo de saida (.json, .txt, .dot ou .jff): ", arq, sizeof arq) || !arq[0]) return;
-    ext = strrchr(arq, '.');
-    if (!ext) ext = "";
-    if (strcmp(ext, ".txt") == 0) r = auto_salva_txt(&lista[i], arq);
-    else if (strcmp(ext, ".dot") == 0) r = auto_salva_dot(&lista[i], arq);
-    else if (strcmp(ext, ".jff") == 0) r = auto_salva_jff(&lista[i], arq);
-    else if (strcmp(ext, ".json") == 0)
-        r = auto_salva_json_com_testes(&lista[i], arq, origem[i], &testes[i]);
-    else {
-        puts("Use um nome terminado em .json, .txt, .dot ou .jff.");
+    printf("O arquivo sera salvo na pasta %s/.\n", pasta);
+    if (!le_linha("Nome do arquivo de saida (.json, .dot ou .jff): ", nome, sizeof nome) || !nome[0]) return;
+    if (strchr(nome, '/') || strchr(nome, '\\')) {
+        printf("Digite so o nome do arquivo (sem pastas); ele vai para %s/.\n", pasta);
         return;
     }
+    ext = strrchr(nome, '.');
+    if (!ext || (strcmp(ext, ".json") != 0 && strcmp(ext, ".dot") != 0 && strcmp(ext, ".jff") != 0)) {
+        puts("Use um nome terminado em .json, .dot ou .jff.");
+        return;
+    }
+    if (garante_pasta(pasta) != 0) return;
+    snprintf(arq, sizeof arq, "%s/%s", pasta, nome);
+    if (strcmp(ext, ".dot") == 0) r = auto_salva_dot(&lista[i], arq);
+    else if (strcmp(ext, ".jff") == 0) r = auto_salva_jff(&lista[i], arq);
+    else r = auto_salva_json_com_testes(&lista[i], arq, origem[i], &testes[i]);
     if (r == 0) printf("Salvo em %s\n", arq);
 }
 
@@ -147,14 +176,14 @@ static void resultado(const Automato *r, const char *de) {
     if (pergunta_sim("Exportar este automato? (s/n): ")) exporta(i);
 }
 
-/* Opcao 1: le .json (com multiplos) ou .txt e adiciona a lista. */
+/* Opcao 1: le todos os automatos de um .json e adiciona a lista. */
 static void op_carregar(void) {
     char arq[TAM_ENTRADA];
     static Automato autos[MAX_LISTA];
     static char nomes[MAX_LISTA][TAM_AUTO_NOME];
     static PalavrasTeste pt[MAX_LISTA];
     int n_lidos = 0;
-    if (lista_cheia() || !le_linha("Arquivo (.json ou .txt): ", arq, sizeof arq) || !arq[0]) return;
+    if (lista_cheia() || !le_linha("Arquivo (.json): ", arq, sizeof arq) || !arq[0]) return;
     int max_livres = MAX_LISTA - n_lista;
     if (auto_le_arquivo(arq, autos, nomes, pt, max_livres, &n_lidos) == 0) {
         for (int k = 0; k < n_lidos; k++) {
@@ -232,12 +261,12 @@ static void op_palavras_teste(void) {
 /* Desenha o menu de opcoes. */
 static void menu_imprime(void) {
     puts("\n========================= LFA_AFs =========================");
-    puts(" 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)");
+    puts(" 1) Carregar automato (.json)       6) Uniao          (AFD-2)");
     puts(" 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)");
     puts(" 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)");
     puts(" 4) AFN -> AFD                      9) Complemento    (AFD-1)");
     puts(" 5) Minimizar AFD                   T) Testar palavras");
-    puts(" E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)");
+    puts(" E) Exportar (.json/.dot/.jff)      P) Palavras-teste (auto)");
     puts(" M) Mostrar automato                L) Listar automatos");
     puts(" 0) Sair");
 }
@@ -302,7 +331,7 @@ int main(int argc, char **argv) {
     if (argc > 2 && strcmp(argv[1], "--mostra") == 0) return mostra(argv[2]);
     if (argc > 1) {
         puts("uso: bin/lfa                     (menu)");
-        puts("     bin/lfa --mostra <arquivo>  (imprime a tabela do automato)");
+        puts("     bin/lfa --mostra <arquivo.json>  (imprime a tabela dos automatos)");
         return 1;
     }
     menu();

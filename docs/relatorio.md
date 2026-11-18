@@ -19,12 +19,12 @@ Conforme especificado no enunciado da disciplina (`docs/enunciado-quadro.png`), 
 | **2** | Converter AFN-λ → AFN | `src/conv.c` | `fecho_lambda()`, `afnlambda_para_afn()` | P2 (`@peixotoigor`) |
 | **3** | Converter AFN → AFD (construção de subconjuntos) | `src/conv.c` | `afn_para_afd()` | P2 (`@peixotoigor`) |
 | **4** | Minimizar AFD (Myhill-Nerode / tabela de pares) | `src/minimiza.c` | `afd_minimiza()` | P3 (`@joaovitor3105`) |
-| **5** | Testar palavras (terminal, arquivo `.txt` e `palavras-teste`) | `src/simula.c` | `aceita()`, `testa_terminal()`, `testa_arquivo()`, `testa_palavras_automato()` | P4 (`@Lucas-Roseno`) |
+| **5** | Testar palavras (terminal, arquivo `.txt` de palavras e `palavras-teste`) | `src/simula.c` | `aceita()`, `testa_terminal()`, `testa_arquivo()`, `testa_palavras_automato()` | P4 (`@Lucas-Roseno`) |
 | **6** | União de dois AFDs (A ∪ B) | `src/produto.c` | `afd_uniao()` | P4 (`@Lucas-Roseno`) |
 | **7** | Interseção de dois AFDs (A ∩ B) | `src/produto.c` | `afd_intersecao()` | P4 (`@Lucas-Roseno`) |
 | **8** | Subtração de dois AFDs (A − B) | `src/produto.c` | `afd_subtracao()` | P4 (`@Lucas-Roseno`) |
 | **9** | Complemento de um AFD (Ā = Σ* − L(A)) | `src/minimiza.c` | `afd_complemento()` | P3 (`@joaovitor3105`) |
-| **10** | Exportar autômatos (`.json`, `.txt`, `.dot`, `.jff`) | `src/exporta.c` | `auto_salva_json_com_testes()`, `auto_salva_txt()`, `auto_salva_dot()`, `auto_salva_jff()` | P1 (`@JohnPss`) |
+| **10** | Exportar autômatos (`.json`, `.dot`, `.jff`) para `output/` | `src/exporta.c` | `auto_salva_json_com_testes()`, `auto_salva_dot()`, `auto_salva_jff()` | P1 (`@JohnPss`) |
 
 ---
 
@@ -65,8 +65,8 @@ Cada conjunto de estados é representado por um inteiro sem sinal de 64 bits (`u
 ### 2.3 Alocação estática (zero `malloc`) e limites `MAX_EST = 64`, `MAX_SIM = 16`
 Não há uso de `malloc`/`free` em nenhum ponto do projeto. Um `Automato` ocupa cerca de 11 KB e pode ser copiado por atribuição direta (`*dst = *src`). Caso uma operação de subconjuntos ou produto cartesiano ultrapasse `MAX_EST = 64` estados ou `MAX_SIM = 16` símbolos, a função emite diagnóstico claro em `stderr` e aborta a operação retornando código de erro (`!= 0`), sem corromper memória nem encerrar o programa.
 
-### 2.4 Formato de Entrada JSON (principal) e `.txt` (legado)
-Seguindo a especificação definida pelo professor no quadro (`docs/enunciado-quadro.png`), o formato principal é **JSON**, permitindo declarar **múltiplos autômatos em um mesmo arquivo** e incluir baterias opcionais de validação (`"palavras-teste"`):
+### 2.4 Formato de Entrada JSON
+Seguindo a especificação definida pelo professor no quadro (`docs/enunciado-quadro.png`), o formato de entrada é **JSON** (único formato aceito para autômatos), permitindo declarar **múltiplos autômatos em um mesmo arquivo** e incluir baterias opcionais de validação (`"palavras-teste"`):
 
 ```json
 {
@@ -95,13 +95,13 @@ Regras e justificativas do formato:
 2. **Transições `[origem, destino, simbolo]`:** o símbolo fica na **última posição** da tripla, exatamente como no modelo do quadro.
 3. **Convenção `'&'` para λ e símbolos de 1 caractere:** cada símbolo do alfabeto possui 1 caractere ASCII visível (`c > ' '` e `c < 127`, exceto `'#'` e `'&'`). O caractere `'&'` é reservado para representar a transição vazia (λ), evitando problemas de codificação multibyte UTF-8 na indexação de `char`.
 4. **Notação flexível `[]` e `{}`:** como no quadro do professor conjuntos foram grafados com chaves `{ }`, o parser aceita tanto colchetes JSON padrão `[...]` quanto `{...}` contendo strings.
-5. **Retrocompatibilidade com `.txt` legado:** a extensão do arquivo seleciona automaticamente o parser (`.json` aciona o parser JSON; `.txt` aciona o parser legado linha a linha com cabeçalhos `alfabeto:`, `estados:`, `iniciais:`, `finais:`, `transicoes:`).
+5. **Só JSON para autômatos:** qualquer outra extensão é recusada com `arquivo: formato nao suportado`. Arquivos `.txt` servem apenas como **listas de palavras** para o Item 5 (uma palavra por linha; linha vazia = λ), como pede o quadro ("por arquivo text").
 
 ---
 
 ## 3. Algoritmos Implementados
 
-### 3.1 Leitura e Parser JSON / `.txt` (`src/io.c` — P1)
+### 3.1 Leitura e Parser JSON (`src/io.c` — P1)
 O parser JSON foi implementado do zero em C99 por **descida recursiva** sobre um analisador léxico próprio (`JsonLex`), sem bibliotecas externas:
 1. **Léxico (`json_lex_avanca`):** consome o buffer do arquivo rastreando número de linha (`tok_linha`), ignora espaços e comentários (`#` ou `//`), reconhece pontuação (`{ } [ ] : ,`) e decodifica strings com sequências de escape (`\"`, `\\`, `\n`, `\r`, `\t`), rejeitando tokens maiores que 511 bytes sem truncamento silencioso.
 2. **Coleta desacoplada da ordem das chaves (`le_automato_json`):** lê os campos `alfabeto`, `estados`, `estados-iniciais`, `estados-finais`, `transicoes` e o bloco opcional `palavras-teste` (`aceitas` e `rejeitadas`, até 64 palavras de 127 caracteres) em qualquer ordem para uma estrutura intermediária `AutomatoTemp`, rejeitando chaves duplicadas ou desconhecidas.
@@ -119,7 +119,7 @@ O parser JSON foi implementado do zero em C99 por **descida recursiva** sobre um
   out.delta[qi][LAMBDA] <- in.ini
   out.ini <- { qi }
   ```
-- **Exemplo (`exemplos/multi_inicial.txt`):** iniciais `{q0, p0}` passam a ser alcançados via λ a partir de `qi`:
+- **Exemplo (`exemplos/multi_inicial.json`):** iniciais `{q0, p0}` passam a ser alcançados via λ a partir de `qi`:
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,7 @@ flowchart LR
           out.delta[q][s] <- fecho_lambda(in, move(in, fecho_q, s))
       out.delta[q][LAMBDA] <- 0
   ```
-- **Exemplo (`exemplos/afnlambda_exemplo.txt` — linguagem `a*b*`):**
+- **Exemplo (`exemplos/afnlambda_exemplo.json` — linguagem `a*b*`):**
   - **Antes (AFN-λ):**
     ```mermaid
     flowchart LR
@@ -212,7 +212,7 @@ flowchart LR
               dist[i][j] <- 1
   funde estados com dist[i][j] == 0 em classes e monta out
   ```
-- **Exemplo (`exemplos/min_6estados.txt` — linguagem `a*ba*`, reduzindo 6 → 3 estados):**
+- **Exemplo (`exemplos/min_6estados.json` — linguagem `a*ba*`, reduzindo 6 → 3 estados):**
   - Classes equivalentes: `{q0, q1}` (antes do `'b'`), `{q2, q3, q4}` (finais, após um `'b'`) e `q5` (morto, após segundo `'b'`).
 
 ```mermaid
@@ -234,7 +234,7 @@ flowchart LR
   out <- afd_completa(in)
   out.fin <- (~out.fin) & conj_todos(out.n_est)
   ```
-- **Exemplo (`exemplos/complemento_incompleto.txt` — aceita apenas `"ab"`):** ao completar, cria-se `morto`; ao inverter finais, `q0`, `q1` e `morto` tornam-se finais e `q2` deixa de ser final.
+- **Exemplo (`exemplos/complemento_incompleto.json` — aceita apenas `"ab"`):** ao completar, cria-se `morto`; ao inverter finais, `q0`, `q1` e `morto` tornam-se finais e `q2` deixa de ser final.
 
 ```mermaid
 flowchart LR
@@ -271,7 +271,7 @@ flowchart LR
      - **União (A ∪ B):** `p ∈ F_A ∨ q ∈ F_B`
      - **Interseção (A ∩ B):** `p ∈ F_A ∧ q ∈ F_B`
      - **Subtração (A − B = A ∩ B̄):** `p ∈ F_A ∧ q ∉ F_B`
-- **Exemplo (`exemplos/op_a.txt` = nº par de `'a'`; `exemplos/op_b.txt` = termina em `'b'`):**
+- **Exemplo (`exemplos/op_a.json` = nº par de `'a'`; `exemplos/op_b.json` = termina em `'b'`):**
 
 ```mermaid
 flowchart LR
@@ -291,11 +291,10 @@ flowchart LR
 
 ---
 
-### 3.9 Item 10 — Exportação (`.json`, `.txt`, `.dot`, `.jff`) (`src/exporta.c` — P1)
+### 3.9 Item 10 — Exportação (`.json`, `.dot`, `.jff`) (`src/exporta.c` — P1)
 
-O formato de saída é escolhido automaticamente pela extensão do arquivo:
+O usuário digita só o nome do arquivo: ele é gravado na pasta `output/` (criada automaticamente; nomes com `/` são recusados). O formato de saída é escolhido pela extensão:
 - **`.json` (`auto_salva_json_com_testes`):** formato principal do professor, escapando caracteres especiais (`"`, `\`, `\n`, `\r`, `\t`) e preservando o nome do autômato e o bloco `"palavras-teste"` (garantindo *round-trip* exato ao reimportar com `auto_le_arquivo`);
-- **`.txt` (`auto_salva_txt`):** formato legado em texto plano, também 100% reimportável;
 - **`.dot` (`auto_salva_dot`):** grafo direcionado para o **Graphviz** (`rankdir=LR`, `doublecircle` para estados finais, setas de entrada para iniciais e rótulos agrupados `a,b` ou `λ`);
 - **`.jff` (`auto_salva_jff`):** XML compatível com o **JFLAP**, posicionando estados em grade (`100 + 150*(q%6)`, `100 + 150*(q/6)`) para visualização imediata. Caso o autômato possua múltiplos estados iniciais, orienta o usuário a aplicar o Item 1 antes de exportar para o JFLAP.
 
@@ -312,9 +311,9 @@ A verificação do projeto combina quatro camadas automatizadas executadas por `
 2. **Testes unitários por módulo e catálogo de exemplos (`tests/test_*.c`):**
    - 11 executáveis de teste cobrindo todos os módulos (`test_automato`, `test_io`, `test_exporta`, `test_multi_ini`, `test_afnlambda`, `test_afn_para_afd`, `test_minimiza`, `test_simula`, `test_produto`, `test_equiv`, `test_exemplos`) e casos extremos (ciclos de λ, palavra vazia ε, linguagem vazia, AFD incompleto no complemento, limite de 64 estados, alfabetos distintos no produto).
 3. **Fluxo integrado ponta a ponta (`tests/fluxo.sh`, `tests/test_menu.sh`, `tests/test_simula_modes.sh`):**
-   - Exercita o binário `bin/lfa` via `stdin` encadeando todas as opções do menu, exportando para `.json`/`.txt`, reimportando e comprovando a equivalência com `bin/equiv`.
+   - Exercita o binário `bin/lfa` via `stdin` encadeando todas as opções do menu, exportando para `.json`, reimportando e comprovando a equivalência com `bin/equiv`.
 4. **Sanitizers, análise estática e *fuzzing* (`Makefile` + `tests/fuzz_parser.sh`):**
-   - Alvos `make test-asan` (GCC AddressSanitizer + UBSan), `make test-o2` (`-O2`), `make test-clang` (Clang `-Wshadow -Wconversion` + ASan/UBSan), `make test-msan` (Clang MemorySanitizer) e `make valgrind`, além de *fuzzing* de mutação de bytes e truncamento sobre os parsers `.json` e `.txt`.
+   - Alvos `make test-asan` (GCC AddressSanitizer + UBSan), `make test-o2` (`-O2`), `make test-clang` (Clang `-Wshadow -Wconversion` + ASan/UBSan), `make test-msan` (Clang MemorySanitizer) e `make valgrind`, além de *fuzzing* de mutação de bytes e truncamento sobre o parser `.json`.
 
 ---
 
@@ -332,12 +331,12 @@ make valgrind   # executa a suíte sob Valgrind (se instalado)
 Ao executar `./bin/lfa`, o programa exibe o menu principal mantendo uma lista de até 32 autômatos em memória:
 ```text
 ========================= LFA_AFs =========================
- 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)
+ 1) Carregar automato (.json)       6) Uniao          (AFD-2)
  2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
  3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
  4) AFN -> AFD                      9) Complemento    (AFD-1)
  5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)
+ E) Exportar (.json/.dot/.jff)      P) Palavras-teste (auto)
  M) Mostrar automato                L) Listar automatos
  0) Sair
 ```
@@ -361,7 +360,7 @@ Todos os integrantes participaram da definição do contrato de interfaces, caso
 
 | Integrante | Papel | Módulos e Entregas Principais | Issues | Pull Requests |
 |---|---|---|---|---|
-| **João Siqueira** (`@JohnPss`) | P1 (Líder) | Núcleo `automato.c`, parsers `.json` e `.txt` (`io.c`), Item 1 (`multi_ini_para_afnlambda`), Item 10 (`exporta.c`), menu (`main.c`), CI e sanitizers | #1–#7, #18, #19, #24, #25, #44 | #31–#35, #40, #41, #45–#47, #49, #56 |
+| **João Siqueira** (`@JohnPss`) | P1 (Líder) | Núcleo `automato.c`, parser `.json` (`io.c`), Item 1 (`multi_ini_para_afnlambda`), Item 10 (`exporta.c`), menu (`main.c`), CI e sanitizers | #1–#7, #18, #19, #24, #25, #44 | #31–#35, #40, #41, #45–#47, #49, #56 |
 | **Igor Peixoto** (`@peixotoigor`) | P2 | Item 2 (`fecho_lambda`, `afnlambda_para_afn`), Item 3 (`afn_para_afd`), suíte de testes e fluxo ponta a ponta (`fluxo.sh`) | #8, #9, #10, #22, #23, #26 | #36, #54, #55 |
 | **João Vitor Lobato** (`@joaovitor3105`) | P3 | `afd_completa`, `afd_remove_inalcancaveis`, Item 4 (`afd_minimiza`), Item 9 (`afd_complemento`) e oráculo por força bruta (`tests/equiv.c`, `bin/equiv`) | #11, #12, #13, #21 | #38, #42, #43, #48 |
 | **Lucas Roseno** (`@Lucas-Roseno`) | P4 | Item 5 (`aceita`, modos terminal, arquivo e palavras-teste em `simula.c`), Itens 6–8 (`produto.c`) e catálogo de exemplos (`exemplos/`) | #14–#17, #20 | #39, #51–#53 |
