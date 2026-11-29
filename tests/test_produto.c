@@ -54,14 +54,14 @@ static void testa_identidades_e_vazio(void) {
     CHECA(afd_subtracao(&a, &a, &sub) == 0);
     CHECA(equivalentes(&a, &u, 8, contra) == 1);
     CHECA(equivalentes(&a, &inter, 8, contra) == 1);
-    CHECA(sub.fin == CONJ_VAZIO);
+    CHECA(conj_igual(sub.fin, CONJ_VAZIO));
     vazio = a;
     vazio.fin = CONJ_VAZIO;
     CHECA(afd_uniao(&a, &vazio, &u) == 0);
     CHECA(afd_intersecao(&a, &vazio, &inter) == 0);
     CHECA(afd_subtracao(&a, &vazio, &sub) == 0);
     CHECA(equivalentes(&a, &u, 8, contra) == 1);
-    CHECA(inter.fin == CONJ_VAZIO);
+    CHECA(conj_igual(inter.fin, CONJ_VAZIO));
     CHECA(equivalentes(&a, &sub, 8, contra) == 1);
 }
 
@@ -117,15 +117,24 @@ static void testa_erros(void) {
     CHECA(afd_uniao(&a, &b, &o) == 0 && o.n_est == 56);
     monta_ciclo(&a, 9);
     monta_ciclo(&b, 8);
-    CHECA(afd_uniao(&a, &b, &o) != 0); /* 72 pares */
+    CHECA(afd_uniao(&a, &b, &o) == 0 && o.n_est == 72);        /* passava do limite antigo (64) */
+    monta_ciclo(&a, 17);
+    monta_ciclo(&b, 15);
+    CHECA(afd_uniao(&a, &b, &o) == 0 && o.n_est == 255);       /* 17 x 15 = 255 pares */
+    monta_ciclo(&a, 17);
+    monta_ciclo(&b, 16);
+    CHECA(afd_uniao(&a, &b, &o) != 0);                         /* 272 pares > MAX_EST */
     monta_ciclo(&a, 1);
     monta_ciclo(&b, 1);
-    for (char c = 'b'; c <= 'i'; c++) auto_adiciona_simbolo(&a, c);
-    for (char c = 'j'; c <= 'q'; c++) auto_adiciona_simbolo(&b, c);
-    CHECA(afd_uniao(&a, &b, &o) != 0); /* 17 simbolos */
+    for (char c = 'b'; c <= 'q'; c++) auto_adiciona_simbolo(&a, c);   /* a + 16 */
+    for (char c = 'r'; c <= 'z'; c++) auto_adiciona_simbolo(&b, c);   /* a + 9 */
+    for (char c = 'A'; c <= 'F'; c++) auto_adiciona_simbolo(&b, c);   /* + 6 = 32 no total */
+    CHECA(afd_uniao(&a, &b, &o) == 0 && o.n_sim == MAX_SIM);
+    auto_adiciona_simbolo(&b, 'G');
+    CHECA(afd_uniao(&a, &b, &o) != 0); /* 33 simbolos */
     a = b;
     auto_adiciona_estado(&a, "q1");
-    a.ini |= CONJ_UNITARIO(1);
+    conj_poe(&a.ini, 1);
     CHECA(afd_uniao(&a, &b, &o) != 0);
 }
 

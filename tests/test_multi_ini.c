@@ -13,8 +13,8 @@ static Conj fecho_ref(const Automato *a, Conj s) {
     do {
         ant = s;
         for (int q = 0; q < a->n_est; q++)
-            if (CONJ_TEM(s, q)) s |= a->delta[q][LAMBDA];
-    } while (s != ant);
+            if (CONJ_TEM(s, q)) conj_une(&s, a->delta[q][LAMBDA]);
+    } while (!conj_igual(s, ant));
     return s;
 }
 
@@ -24,10 +24,10 @@ static int aceita_ref(const Automato *a, const char *w) {
         int s = auto_indice_simbolo(a, *w);
         Conj prox = CONJ_VAZIO;
         for (int q = 0; q < a->n_est; q++)
-            if (CONJ_TEM(atual, q)) prox |= a->delta[q][s];
+            if (CONJ_TEM(atual, q)) conj_une(&prox, a->delta[q][s]);
         atual = fecho_ref(a, prox);
     }
-    return (atual & a->fin) != 0;
+    return conj_intersecta(atual, a->fin);
 }
 
 /* x e y aceitam exatamente as mesmas palavras de tamanho pos..max? */
@@ -57,10 +57,10 @@ static void testa_dois_iniciais(void) {
     CHECA(multi_ini_para_afnlambda(&in, &out) == 0);
     CHECA(out.n_est == in.n_est + 1);
     CHECA(strcmp(out.nome[4], "qi") == 0);
-    CHECA(out.ini == CONJ_UNITARIO(4));
-    CHECA(out.delta[4][LAMBDA] == (CONJ_UNITARIO(0) | CONJ_UNITARIO(2)));
-    CHECA(out.fin == in.fin);
-    for (int s = 0; s < out.n_sim; s++) CHECA(out.delta[4][s] == CONJ_VAZIO);
+    CHECA(conj_igual(out.ini, CONJ_UNITARIO(4)));
+    CHECA(conj_igual(out.delta[4][LAMBDA], conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(2))));
+    CHECA(conj_igual(out.fin, in.fin));
+    for (int s = 0; s < out.n_sim; s++) CHECA(conj_igual(out.delta[4][s], CONJ_VAZIO));
     CHECA(in.n_est == 4 && conj_conta(in.ini) == 2);        /* entrada intacta */
     CHECA(equivalentes(&in, &out));
     CHECA(aceita_ref(&out, "a") && aceita_ref(&out, "b") && aceita_ref(&out, "abba"));
@@ -72,7 +72,7 @@ static void testa_um_inicial(void) {
     Automato in, out;
     CHECA(auto_le("exemplos/afn_exemplo.json", &in) == 0);
     CHECA(multi_ini_para_afnlambda(&in, &out) == 0);
-    CHECA(out.n_est == in.n_est && out.ini == in.ini && out.fin == in.fin);
+    CHECA(out.n_est == in.n_est && conj_igual(out.ini, in.ini) && conj_igual(out.fin, in.fin));
     for (int q = 0; q < in.n_est; q++)
         CHECA(memcmp(out.delta[q], in.delta[q], sizeof in.delta[q]) == 0);
 }
@@ -90,12 +90,12 @@ static void testa_tres_iniciais_e_colisao(void) {
     auto_adiciona_transicao(&in, 0, 0, 1);
     CHECA(multi_ini_para_afnlambda(&in, &out) == 0);
     CHECA(strcmp(out.nome[3], "qi_") == 0);
-    CHECA(out.delta[3][LAMBDA] == conj_todos(3));
+    CHECA(conj_igual(out.delta[3][LAMBDA], conj_todos(3)));
     CHECA(aceita_ref(&out, ""));
     CHECA(equivalentes(&in, &out));
 }
 
-/* 64 estados e 2 iniciais: nao cabe o novo estado -> erro, sem crash. */
+/* MAX_EST (256) estados e 2 iniciais: nao cabe o novo estado -> erro, sem crash. */
 static void testa_estouro(void) {
     Automato in, out;
     char nome[TAM_NOME];
@@ -104,7 +104,7 @@ static void testa_estouro(void) {
         sprintf(nome, "q%d", i);
         auto_adiciona_estado(&in, nome);
     }
-    in.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
+    in.ini = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1));
     fprintf(stderr, "(o erro abaixo e esperado pelo teste)\n");
     CHECA(multi_ini_para_afnlambda(&in, &out) != 0);
 }

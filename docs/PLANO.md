@@ -34,16 +34,16 @@ Equipe: 4 pessoas · Linguagem: C99 puro (ponto extra) · Meta: nota máxima
 
 1. **Um único tipo `Automato`** para AFD/AFN/AFN-λ. Não existem 3 structs.
 2. **Sem `malloc`.** Vetores de tamanho fixo → zero vazamento, zero ponteiro quebrado, fácil de explicar.
-3. **Conjunto de estados = `unsigned long long` (bitmask).** Bit `i` ligado = estado `i` no conjunto. União = `|`, interseção = `&`, pertence = `(m >> i) & 1`. Isso simplifica fecho-λ, subconjuntos e simulação.
+3. **Conjunto de estados = bitset `Conj`.** Bit `i` ligado = estado `i` no conjunto. Começou como um `unsigned long long` (64 estados); hoje são 4 palavras de 64 bits (256 estados), com `conj_uniao`, `conj_inter`, `CONJ_TEM` etc. Isso simplifica fecho-λ, subconjuntos e simulação.
 4. **λ é a coluna extra** da tabela de transição (símbolo `&` no arquivo).
 5. Funções pequenas (≤ 30 linhas), nomes em português, **um comentário "o que e por quê" por função**.
 6. `-std=c99 -Wall -Wextra -pedantic -Werror` sem nenhum warning.
 
 ```c
-#define MAX_EST 64     /* limite pelo bitmask de 64 bits */
-#define MAX_SIM 16     /* símbolos do alfabeto */
+#define MAX_EST 256    /* bitset de 4 palavras de 64 bits (era 64 com 1 ull) */
+#define MAX_SIM 32     /* símbolos do alfabeto (era 16) */
 #define LAMBDA  MAX_SIM /* coluna extra da tabela */
-typedef unsigned long long Conj;
+typedef struct { unsigned long long w[4]; } Conj;   /* era unsigned long long */
 
 typedef struct {
     int  n_est, n_sim;
@@ -53,7 +53,7 @@ typedef struct {
     Conj delta[MAX_EST][MAX_SIM + 1];  /* delta[q][a] = conjunto de destinos */
 } Automato;
 ```
-Limite de 64 estados é declarado no relatório. Se um AFD resultante estourar 64 (subconjuntos/produto), o programa **avisa e aborta a operação** (não crasha). Alternativa: subir `MAX_EST` para 128 usando `Conj` de 2 `ull` — só se o professor exigir autômatos maiores.
+Limite de estados é declarado no relatório. Se um AFD resultante estourar o limite (subconjuntos/produto/complemento), o programa **avisa e aborta a operação** (não crasha). **Atualização:** `Conj` virou um bitset de 4 `ull`, subindo os limites para `MAX_EST = 256` e `MAX_SIM = 32`.
 
 ### Formato de arquivo oficial (JSON — formato principal)
 
@@ -86,12 +86,12 @@ O formato oficial de entrada definido pelo professor no quadro (ver `docs/enunci
 - **Múltiplos autômatos por arquivo:** o objeto raiz contém um ou mais autômatos indexados por chave (ex.: `"automato1"`, `"automato2"`, até 63 caracteres). Ao carregar com `auto_le_arquivo` (opção 1 do menu), todos entram na lista; `auto_le` valida o arquivo inteiro e carrega o primeiro autômato.
 - **Transições:** lista de triplas `[origem, DESTINO, simbolo]` — note que o **símbolo fica por último**, conforme o modelo do quadro.
 - **Transição lambda (λ):** representada por `'&'`.
-- **Símbolos:** strings com exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 16 símbolos).
+- **Símbolos:** strings com exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 32 símbolos — eram 16).
 - **Múltiplos iniciais:** suportados pela chave `"estados-iniciais"`, contendo 1 ou mais estados.
 - **Ordem das chaves e duplicidade:** a ordem das chaves dentro do autômato é livre, mas chaves duplicadas (nomes de autômatos na raiz, campos do autômato como `"palavras-teste"` ou subchaves `"aceitas"`/`"rejeitadas"`) são rejeitadas com erro.
 - **Notação flexível de conjuntos:** no quadro foram usados `{ }`; o parser aceita tanto listas JSON padrão `[ ... ]` quanto `{ ... }` contendo apenas strings.
 - **Palavras-teste (opcional):** bloco `"palavras-teste"` integrado com `"aceitas"` e `"rejeitadas"` (máximo de 64 palavras por lista, `MAX_PALAVRAS = 64`, com até 127 caracteres cada, `TAM_PALAVRA - 1`; exceder esses limites gera erro com linha).
-- **Validação estática e escape:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 64 estados) e tokens de string até 511 caracteres (nunca truncam silenciosamente). Na exportação `.json`, `"` e `\` (além de `\n`, `\r`, `\t`) são escapados em nomes, símbolos e palavras.
+- **Validação estática e escape:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 256 estados — eram 64) e tokens de string até 511 caracteres (nunca truncam silenciosamente). Na exportação `.json`, `"` e `\` (além de `\n`, `\r`, `\t`) são escapados em nomes, símbolos e palavras.
 
 #### Arquivos `.txt`
 Não são mais aceitos como autômato (recusados pela extensão). Servem só para **listas de palavras** a testar (item 5): uma palavra por linha, linha vazia = λ.
@@ -125,16 +125,19 @@ Cada pessoa mexe em **arquivos diferentes** → quase nenhum conflito de merge.
 
 ### Menu do programa
 ```
- 1) Carregar automato (.json)       6) Uniao          (AFD-2)
- 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
- 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
- 4) AFN -> AFD                      9) Complemento    (AFD-1)
- 5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json/.dot/.jff)      P) Palavras-teste (auto)
- M) Mostrar automato                L) Listar automatos
+========================= LFA_AFs =========================
+ Em memória: nenhum autômato (use 1 para carregar)
+
+ 1) Carregar autômato (.json)      6) União           (2 AFDs)
+ 2) Vários iniciais -> AFN-λ       7) Interseção      (2 AFDs)
+ 3) AFN-λ -> AFN                   8) Subtração A-B   (2 AFDs)
+ 4) AFN -> AFD                     9) Complemento     (1 AFD)
+ 5) Minimizar AFD                  T) Testar palavras
+ M) Mostrar autômato               P) Palavras-teste do JSON
+ E) Exportar (.json/.dot/.jff)     L) Listar autômatos
  0) Sair
 ```
-Há uma **lista de autômatos carregados e gerados**: a opção 1 carrega **todos os autômatos presentes no arquivo** .json. Cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). A opção `P` (bem como a subopção `p` dentro de `T) Testar palavras`, que oferece `t/a/p` para terminal, arquivo ou palavras-teste) executa automaticamente os casos de `palavras-teste` do autômato selecionado. Toda operação imprime a tabela do resultado e oferece exportar para `output/` (`.json`, `.dot`, `.jff`).
+Há uma **lista de até 32 autômatos carregados e gerados**: a opção 1 lista os `.json` de `exemplos/` numerados (ou aceita um caminho) e carrega **todos os autômatos presentes no arquivo** (até 64 por arquivo, limitado ao espaço livre na lista). Com um só em memória ele é usado direto; senão cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). A opção `P` (bem como a subopção `p` dentro de `T) Testar palavras`, que oferece `t/a/p` para terminal, arquivo ou palavras-teste) executa automaticamente os casos de `palavras-teste` do autômato selecionado. Toda operação imprime a tabela do resultado e oferece exportar para `output/` (`.json`, `.dot`, `.jff`).
 
 ---
 
@@ -332,7 +335,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 - **Roteiro de demo (~10 min):** carregar .json com autômatos (opção 1 carrega todos) → converter AFN-λ p/ AFN → AFD → minimizar → testar palavras (palavras-teste do JSON, terminal e arquivo) → carregar 2º AFD → união/interseção/subtração → complemento → exportar (.json, .dot, .jff) e abrir no Graphviz/JFLAP.
 - Cada pessoa apresenta **seus** itens, mas o grupo treina trocar de papel.
 - **Folha de cola de 1 página por algoritmo:** ideia em 2 linhas, exemplo pequeno desenhado, complexidade, onde está no código.
-- Perguntas prováveis: por que bitmask? por que limite de 64? como evita loop no fecho-λ? por que completar antes do complemento? por que o produto cobre união/interseção/subtração com a mesma função? por que a minimização por pares é correta?
+- Perguntas prováveis: por que bitset? por que os limites de 256 estados e 32 símbolos? como evita loop no fecho-λ? por que completar antes do complemento? por que o produto cobre união/interseção/subtração com a mesma função? por que a minimização por pares é correta?
 - Relatório curto (3–6 págs): problema, decisões (§2), algoritmos, formato de arquivo, como compilar/usar, testes, limitações.
 
 ---

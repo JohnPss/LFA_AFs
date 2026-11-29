@@ -32,7 +32,7 @@ static void testa_ja_completo(void) {
     auto_adiciona_transicao(&in, 1, 1, 0);
     CHECA(afd_completa(&in, &out) == 0);
     CHECA(auto_e_completo(&out));
-    CHECA(out.n_est == 2 && out.ini == in.ini && out.fin == in.fin);
+    CHECA(out.n_est == 2 && conj_igual(out.ini, in.ini) && conj_igual(out.fin, in.fin));
     CHECA(memcmp(out.delta, in.delta, sizeof in.delta) == 0);
     CHECA(mesma_linguagem(&in, &out));
 }
@@ -53,11 +53,11 @@ static void testa_sem_transicoes_e_colisao(void) {
     CHECA(!CONJ_TEM(out.fin, 2));
     for (int q = 0; q < 3; q++)
         for (int s = 0; s < 2; s++)
-            CHECA(out.delta[q][s] == CONJ_UNITARIO(2));
+            CHECA(conj_igual(out.delta[q][s], CONJ_UNITARIO(2)));
     CHECA(mesma_linguagem(&in, &out));
 }
 
-/* AFD com 64 estados incompleto ou entrada nao-AFD: retorna erro sem crash. */
+/* AFD com MAX_EST (256) estados incompleto ou entrada nao-AFD: retorna erro sem crash. */
 static void testa_erros_completa_e_inalcancaveis(void) {
     Automato in, out;
     char nome[TAM_NOME];
@@ -70,7 +70,7 @@ static void testa_erros_completa_e_inalcancaveis(void) {
     in.ini = CONJ_UNITARIO(0);
     fprintf(stderr, "(os 3 erros abaixo sao esperados pelo teste)\n");
     CHECA(afd_completa(&in, &out) != 0);
-    in.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);   /* 2 iniciais -> nao e AFD */
+    in.ini = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1));   /* 2 iniciais -> nao e AFD */
     CHECA(afd_completa(&in, &out) != 0);
     CHECA(afd_remove_inalcancaveis(&in, &out) != 0);
 }
@@ -86,7 +86,7 @@ static void testa_remove_inalcancaveis(void) {
     auto_adiciona_estado(&in, "q2");        /* 2: alcancavel (final) */
     auto_adiciona_estado(&in, "fantasma");  /* 3: inalcancavel com saida p/ q0 e q2 */
     in.ini = CONJ_UNITARIO(0);
-    in.fin = CONJ_UNITARIO(1) | CONJ_UNITARIO(2);
+    in.fin = conj_uniao(CONJ_UNITARIO(1), CONJ_UNITARIO(2));
     auto_adiciona_transicao(&in, 0, 0, 2);
     auto_adiciona_transicao(&in, 0, 1, 0);
     auto_adiciona_transicao(&in, 2, 0, 2);
@@ -95,7 +95,7 @@ static void testa_remove_inalcancaveis(void) {
     auto_adiciona_transicao(&in, 3, 1, 2);
     CHECA(afd_remove_inalcancaveis(&in, &out) == 0);
     CHECA(out.n_est == 2 && strcmp(out.nome[0], "q0") == 0 && strcmp(out.nome[1], "q2") == 0);
-    CHECA(out.ini == CONJ_UNITARIO(0) && out.fin == CONJ_UNITARIO(1));
+    CHECA(conj_igual(out.ini, CONJ_UNITARIO(0)) && conj_igual(out.fin, CONJ_UNITARIO(1)));
     CHECA(mesma_linguagem(&in, &out));
     CHECA(afd_remove_inalcancaveis(&out, &out2) == 0);  /* tudo alcancavel -> inalterado */
     CHECA(out2.n_est == out.n_est && memcmp(out2.delta, out.delta, sizeof out.delta) == 0);
@@ -128,11 +128,12 @@ static void testa_complemento_tudo_e_nada(void) {
     CHECA(aceita(&tudo, ""));                   /* aceita palavra vazia */
     CHECA(eh_complemento(&nada, &tudo));
     CHECA(afd_complemento(&tudo, &nada2) == 0); /* tudo -> complemento aceita nada */
-    CHECA(nada2.fin == CONJ_VAZIO);
+    CHECA(conj_igual(nada2.fin, CONJ_VAZIO));
     CHECA(eh_complemento(&tudo, &nada2));
 }
 
-/* AFD com 64 estados: incompleto retorna erro; completo inverte mascara de 64 bits sem UB. */
+/* AFD com MAX_EST estados: incompleto retorna erro (nao cabe o morto); completo inverte os
+ * finais em todas as palavras do bitset (bits 0, 63 = fim da 1a palavra e MAX_EST - 1). */
 static void testa_complemento_64_estados(void) {
     Automato in, comp;
     char nome[TAM_NOME];
@@ -143,12 +144,13 @@ static void testa_complemento_64_estados(void) {
         auto_adiciona_estado(&in, nome);
     }
     in.ini = CONJ_UNITARIO(0);
-    in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(63);
-    fprintf(stderr, "(o erro abaixo de 64 estados incompleto e esperado)\n");
+    in.fin = conj_uniao(conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(63)), CONJ_UNITARIO(MAX_EST - 1));
+    fprintf(stderr, "(o erro abaixo de %d estados incompleto e esperado)\n", MAX_EST);
     CHECA(afd_complemento(&in, &comp) != 0);
     for (int i = 0; i < MAX_EST; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % MAX_EST);
     CHECA(afd_complemento(&in, &comp) == 0);
-    CHECA(comp.fin == ~(CONJ_UNITARIO(0) | CONJ_UNITARIO(63)));
+    CHECA(comp.n_est == MAX_EST && conj_igual(comp.fin, conj_menos(conj_todos(MAX_EST), in.fin)));
+    CHECA(conj_conta(comp.fin) == MAX_EST - 3 && !CONJ_TEM(comp.fin, MAX_EST - 1) && CONJ_TEM(comp.fin, 64));
     CHECA(eh_complemento(&in, &comp));
 }
 
@@ -172,7 +174,7 @@ static void testa_minimiza_classicos(void) {
     auto_adiciona_simbolo(&in, 'a');
     for (int i = 0; i < 4; i++) { char n[TAM_NOME]; sprintf(n, "q%d", i); auto_adiciona_estado(&in, n); }
     in.ini = CONJ_UNITARIO(0);
-    in.fin = CONJ_UNITARIO(0) | CONJ_UNITARIO(2);
+    in.fin = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(2));
     for (int i = 0; i < 4; i++) auto_adiciona_transicao(&in, i, 0, (i + 1) % 4);
     CHECA(afd_minimiza(&in, &min) == 0);
     CHECA(min.n_est == 2 && mesma_linguagem(&in, &min));
@@ -193,11 +195,11 @@ static void testa_minimiza_extremos(void) {
     in.ini = CONJ_UNITARIO(0);
     in.fin = conj_todos(4);                     /* todos finais e completos -> 1 estado */
     CHECA(afd_minimiza(&in, &min) == 0);
-    CHECA(min.n_est == 1 && min.fin == CONJ_UNITARIO(0) && mesma_linguagem(&in, &min));
+    CHECA(min.n_est == 1 && conj_igual(min.fin, CONJ_UNITARIO(0)) && mesma_linguagem(&in, &min));
     in.fin = CONJ_VAZIO;                        /* sem finais -> 1 estado nao-final */
     CHECA(afd_minimiza(&in, &min) == 0);
-    CHECA(min.n_est == 1 && min.fin == CONJ_VAZIO && mesma_linguagem(&in, &min));
-    in.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
+    CHECA(min.n_est == 1 && conj_igual(min.fin, CONJ_VAZIO) && mesma_linguagem(&in, &min));
+    in.ini = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1));
     fprintf(stderr, "(o erro abaixo de nao-AFD em afd_minimiza e esperado)\n");
     CHECA(afd_minimiza(&in, &min) != 0);
 }

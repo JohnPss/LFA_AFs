@@ -36,15 +36,17 @@ Para garantir simplicidade, ausência de vazamentos de memória e facilidade de 
 Matematicamente, todo AFD é um caso particular de AFN (em que |δ(q, a)| ≤ 1 e |I| = 1) e todo AFN é um AFN-λ sem transições λ. Em vez de manter três estruturas de dados separadas, todo o sistema opera sobre um único `struct Automato` (`src/automato.h`):
 
 ```c
-#define MAX_EST  64          /* limite imposto pelo bitmask de 64 bits */
-#define MAX_SIM  16          /* simbolos do alfabeto */
+#define MAX_EST  256         /* estados: 4 palavras de 64 bits no bitset */
+#define MAX_SIM  32          /* simbolos do alfabeto */
 #define LAMBDA   MAX_SIM     /* coluna extra de delta usada para transicoes-lambda */
 #define TAM_NOME 32          /* nomes de estado tem no maximo 31 caracteres */
+#define TAM_DESC 128         /* descricao legivel ("descricao" no JSON) */
 
-typedef unsigned long long Conj;
+typedef struct { unsigned long long w[CONJ_PALAVRAS]; } Conj;   /* CONJ_PALAVRAS = 4 */
 
 typedef struct {
     int  n_est, n_sim;
+    char desc[TAM_DESC];                /* descricao opcional ("" = sem descricao) */
     char nome[MAX_EST][TAM_NOME];       /* nome de cada estado */
     char alfa[MAX_SIM];                 /* simbolos do alfabeto */
     Conj ini, fin;                      /* conjuntos de estados iniciais e finais */
@@ -54,16 +56,18 @@ typedef struct {
 
 As transições λ ocupam a coluna extra `LAMBDA = MAX_SIM` da matriz `delta`. Predicados como `auto_e_afd()` e `auto_e_completo()` inspecionam a estrutura em tempo de execução para verificar se um autômato satisfaz as restrições de um AFD (exatamente 1 estado inicial, coluna `LAMBDA` zerada e no máximo 1 destino por par estado-símbolo).
 
-### 2.2 Conjuntos de estados como Bitmask de 64 bits (`Conj`)
-Cada conjunto de estados é representado por um inteiro sem sinal de 64 bits (`unsigned long long`). O bit `i` ligado (`1ULL << i`) indica que o estado de índice `i` pertence ao conjunto:
-- **União (C₁ ∪ C₂):** `c1 | c2` em O(1);
-- **Interseção (C₁ ∩ C₂):** `c1 & c2` em O(1);
-- **Pertinência (i ∈ C):** `((c >> i) & 1ULL)` (`CONJ_TEM(c, i)`) em O(1);
-- **Cardinalidade (|C|):** `conj_conta(c)` usando o algoritmo de Brian Kernighan (`c &= c - 1`);
-- **Complemento em {0, …, n−1}:** `~c & conj_todos(n)`, onde `conj_todos(n)` trata explicitamente `n = 64` (`~0ULL`) para evitar comportamento indefinido (*Undefined Behavior*) de deslocamento `1ULL << 64` em C99.
+### 2.2 Conjuntos de estados como bitset de 256 bits (`Conj`)
+Cada conjunto de estados é um bitset de 4 palavras de 64 bits (`unsigned long long w[4]`). O bit `i % 64` da palavra `i / 64` ligado indica que o estado `i` pertence ao conjunto. Como C não tem operadores para structs, as operações são funções `static inline` em `automato.h`, todas O(4):
+- **União (C₁ ∪ C₂):** `conj_uniao(c1, c2)` (ou `conj_une(&c1, c2)` para `c1 |= c2`);
+- **Interseção / diferença:** `conj_inter(c1, c2)`, `conj_menos(c1, c2)`; `conj_intersecta(c1, c2)` testa se há elemento comum;
+- **Pertinência (i ∈ C):** `CONJ_TEM(c, i)`; inserir/remover: `conj_poe(&c, i)`, `conj_tira(&c, i)`;
+- **Igualdade e vazio:** `conj_igual(c1, c2)`, `conj_e_vazio(c)`;
+- **Cardinalidade (|C|):** `conj_conta(c)` usando o algoritmo de Brian Kernighan (`x &= x - 1`) em cada palavra;
+- **Percorrer os elementos:** `for (CONJ_CADA(q, c))` visita só os bits ligados (`conj_primeiro`/`conj_proximo`, que pulam palavras zeradas), o que mantém o fecho-λ e a simulação rápidos com 256 estados;
+- **Complemento em {0, …, n−1}:** `conj_menos(conj_todos(n), c)`; `conj_todos(n)` monta palavra a palavra, sem o deslocamento indefinido `1ULL << 64`.
 
-### 2.3 Alocação estática (zero `malloc`) e limites `MAX_EST = 64`, `MAX_SIM = 16`
-Não há uso de `malloc`/`free` em nenhum ponto do projeto. Um `Automato` ocupa cerca de 11 KB e pode ser copiado por atribuição direta (`*dst = *src`). Caso uma operação de subconjuntos ou produto cartesiano ultrapasse `MAX_EST = 64` estados ou `MAX_SIM = 16` símbolos, a função emite diagnóstico claro em `stderr` e aborta a operação retornando código de erro (`!= 0`), sem corromper memória nem encerrar o programa.
+### 2.3 Alocação estática (zero `malloc`) e limites `MAX_EST = 256`, `MAX_SIM = 32`
+Não há uso de `malloc`/`free` em nenhum ponto do projeto. Um `Automato` ocupa cerca de 280 KB e pode ser copiado por atribuição direta (`*dst = *src`); por isso as cópias de trabalho dentro das funções (produto, minimização, conversões, menu) são variáveis `static`, fora da pilha. Caso uma operação de subconjuntos, produto cartesiano ou complemento (que pode precisar do estado morto) ultrapasse `MAX_EST = 256` estados, ou o alfabeto comum passe de `MAX_SIM = 32` símbolos, a função emite diagnóstico claro em `stderr` (`mais de 256 estados`, `produto excede 256 estados alcançáveis`, `o AFD passaria de 256 estados`...) e aborta a operação retornando código de erro (`!= 0`), sem corromper memória nem encerrar o programa. Os limites antigos eram 64 estados e 16 símbolos (um único `unsigned long long`).
 
 ### 2.4 Formato de Entrada JSON
 Seguindo a especificação definida pelo professor no quadro (`docs/enunciado-quadro.png`), o formato de entrada é **JSON** (único formato aceito para autômatos), permitindo declarar **múltiplos autômatos em um mesmo arquivo** e incluir baterias opcionais de validação (`"palavras-teste"`):
@@ -93,9 +97,11 @@ Seguindo a especificação definida pelo professor no quadro (`docs/enunciado-qu
 Regras e justificativas do formato:
 1. **Múltiplos autômatos:** cada chave na raiz define um autômato independente (até 63 caracteres).
 2. **Transições `[origem, destino, simbolo]`:** o símbolo fica na **última posição** da tripla, exatamente como no modelo do quadro.
-3. **Convenção `'&'` para λ e símbolos de 1 caractere:** cada símbolo do alfabeto possui 1 caractere ASCII visível (`c > ' '` e `c < 127`, exceto `'#'` e `'&'`). O caractere `'&'` é reservado para representar a transição vazia (λ), evitando problemas de codificação multibyte UTF-8 na indexação de `char`.
+3. **Convenção `'&'` para λ e símbolos de 1 caractere:** cada símbolo do alfabeto possui 1 caractere ASCII visível (`c > ' '` e `c < 127`, exceto `'#'` e `'&'`). O caractere `'&'` é reservado para representar a transição vazia (λ), evitando problemas de codificação multibyte UTF-8 na indexação de `char`. Nas transições também são aceitos `"λ"` e `"ε"` (UTF-8) como equivalentes a `"&"`; a exportação continua escrevendo `"&"`.
 4. **Notação flexível `[]` e `{}`:** como no quadro do professor conjuntos foram grafados com chaves `{ }`, o parser aceita tanto colchetes JSON padrão `[...]` quanto `{...}` contendo strings.
-5. **Só JSON para autômatos:** qualquer outra extensão é recusada com `arquivo: formato nao suportado`. Arquivos `.txt` servem apenas como **listas de palavras** para o Item 5 (uma palavra por linha; linha vazia = λ), como pede o quadro ("por arquivo text").
+5. **Só JSON para autômatos:** qualquer outra extensão é recusada com `arquivo: formato não suportado`. Arquivos `.txt` servem apenas como **listas de palavras** para o Item 5 (uma palavra por linha; linha vazia, ou só `&`/`ε`, = λ), como pede o quadro ("por arquivo text").
+6. **`"palavras-teste"` dentro ou fora do autômato:** na foto do quadro (`docs/input-format.jpeg`) o bloco aparece no nível raiz, ao lado de `"automato1"`. O parser aceita as duas posições; **fora, ele vale para o autômato imediatamente anterior no arquivo** (`exemplos/quadro_professor.json`). É erro se não houver autômato antes ou se esse autômato já tiver palavras-teste.
+7. **Variações aceitas (compatibilidade):** `"descricao"` (string opcional, rótulo legível mostrado na listagem e antes da tabela e preservado nas exportações) e `"estado-inicial": "q0"` (singular) no lugar de `"estados-iniciais"`. As duas formas juntas no mesmo autômato são erro; a exportação usa sempre o plural.
 
 ---
 
@@ -104,7 +110,7 @@ Regras e justificativas do formato:
 ### 3.1 Leitura e Parser JSON (`src/io.c` — P1)
 O parser JSON foi implementado do zero em C99 por **descida recursiva** sobre um analisador léxico próprio (`JsonLex`), sem bibliotecas externas:
 1. **Léxico (`json_lex_avanca`):** consome o buffer do arquivo rastreando número de linha (`tok_linha`), ignora espaços e comentários (`#` ou `//`), reconhece pontuação (`{ } [ ] : ,`) e decodifica strings com sequências de escape (`\"`, `\\`, `\n`, `\r`, `\t`), rejeitando tokens maiores que 511 bytes sem truncamento silencioso.
-2. **Coleta desacoplada da ordem das chaves (`le_automato_json`):** lê os campos `alfabeto`, `estados`, `estados-iniciais`, `estados-finais`, `transicoes` e o bloco opcional `palavras-teste` (`aceitas` e `rejeitadas`, até 64 palavras de 127 caracteres) em qualquer ordem para uma estrutura intermediária `AutomatoTemp`, rejeitando chaves duplicadas ou desconhecidas.
+2. **Coleta desacoplada da ordem das chaves (`le_automato_json`):** lê os campos `alfabeto`, `estados`, `estados-iniciais` (ou `estado-inicial`), `estados-finais`, `transicoes`, `descricao` e o bloco opcional `palavras-teste` (`aceitas` e `rejeitadas`, até 64 palavras de 127 caracteres) em qualquer ordem para uma estrutura intermediária `AutomatoTemp`, rejeitando chaves duplicadas ou desconhecidas. Na raiz, uma chave `palavras-teste` é associada ao autômato lido logo antes (`le_pt_raiz`).
 3. **Validação semântica (`monta_automato_json`):** após ler o objeto completo, verifica a presença das 5 chaves obrigatórias, unicidade e validade dos símbolos e estados, existência de pelo menos 1 estado inicial e pertinência de todos os estados e símbolos referenciados nas transições. Qualquer erro reporta `arquivo:linha: mensagem`.
 
 ---
@@ -134,7 +140,7 @@ flowchart LR
 
 ### 3.3 Item 2 — AFN-λ → AFN (`src/conv.c` — P2)
 
-- **Ideia:** primeiro calcula-se o **fecho-λ** (`E(q)`) de cada estado por busca em profundidade (DFS com pilha explícita e bitmask `fecho` como conjunto de visitados, evitando laços infinitos em ciclos de λ). Em seguida, para cada estado `q` e símbolo `a ∈ Σ`:
+- **Ideia:** primeiro calcula-se o **fecho-λ** (`E(q)`) de cada estado por busca em profundidade (DFS com pilha explícita e bitset `fecho` como conjunto de visitados, evitando laços infinitos em ciclos de λ). Em seguida, para cada estado `q` e símbolo `a ∈ Σ`:
   - `δ'(q, a) = E( ⋃_{p ∈ E(q)} δ(p, a) )`
   - Além disso, `q` torna-se final se `E(q) ∩ F ≠ ∅`. Por fim, zera-se a coluna `LAMBDA`.
 - **Pseudocódigo:**
@@ -250,14 +256,14 @@ flowchart LR
 
 ### 3.7 Item 5 — Simulação e Teste de Palavras (`src/simula.c` — P4)
 
-- **Ideia:** `aceita(a, palavra)` simula qualquer autômato (AFD, AFN ou AFN-λ) mantendo o **conjunto de estados ativos** como um `Conj` (bitmask), sem necessidade de converter antes nem fazer *backtracking*:
+- **Ideia:** `aceita(a, palavra)` simula qualquer autômato (AFD, AFN ou AFN-λ) mantendo o **conjunto de estados ativos** como um `Conj` (bitset), sem necessidade de converter antes nem fazer *backtracking*:
   1. Conjunto inicial ativo: `atual = fecho_lambda(a, a->ini)`;
   2. Para cada caractere `c` da palavra: busca o índice do símbolo `s` (se `s < 0`, rejeita imediatamente) e atualiza `atual = fecho_lambda(a, avanca(a, atual, s))`;
-  3. Ao fim da cadeia, aceita se e somente se `(atual & a->fin) != 0`.
+  3. Ao fim da cadeia, aceita se e somente se `conj_intersecta(atual, a->fin)`.
 - **Três modos de execução:**
-  - **Palavras-teste do JSON (`testa_palavras_automato`):** valida automaticamente todas as cadeias em `"aceitas"` e `"rejeitadas"`, exibindo `esperado vs obtido [OK/FALHOU]` e o placar final;
-  - **Modo terminal (`testa_terminal`):** laço interativo em que linha vazia representa `ε`, símbolos fora do alfabeto geram aviso explícito e `:sair` (ou `EOF`) encerra;
-  - **Modo arquivo (`testa_arquivo`):** lê uma palavra por linha (tratando `\r\n` e linhas longas), imprime o veredito de cada uma e totaliza aceitas e rejeitadas.
+  - **Palavras-teste do JSON (`testa_palavras_automato`):** valida automaticamente todas as cadeias em `"aceitas"` e `"rejeitadas"`, numa tabela `Palavra / Esperado / Obtido / ok` (`FALHOU` quando não bate; a palavra vazia aparece como `(vazia)`), seguida do placar `Resultado: 9/9 palavras-teste corretas.`;
+  - **Modo terminal (`testa_terminal`):** laço interativo em que linha vazia, ou uma linha só com `&` ou `ε` (também `λ`), representa `ε`; símbolos fora do alfabeto geram aviso explícito e `:sair` (ou `EOF`) encerra;
+  - **Modo arquivo (`testa_arquivo`):** lê uma palavra por linha (tratando `\r\n` e linhas longas; linha vazia, `&` ou `ε` sozinhos = `ε`, mostrada como `(vazia)`), imprime uma linha por palavra com `ACEITA`/`REJEITADA` em coluna (símbolo fora do alfabeto vira nota na mesma linha) e termina com `Total: 5 palavras · 3 aceitas · 2 rejeitadas`.
 
 ---
 
@@ -309,7 +315,7 @@ A verificação do projeto combina quatro camadas automatizadas executadas por `
    - Valida automaticamente equivalência de conversões e minimização (`equivalentes`), complemento (`propriedade_complemento`), união (`propriedade_uniao`), interseção (`propriedade_intersecao`) e subtração (`propriedade_subtracao`), devolvendo a **menor palavra contraexemplo** caso haja divergência.
    - Em arquivos `.json`, realiza validação cruzada com as listas `"aceitas"` e `"rejeitadas"` de `"palavras-teste"` (`equivalentes_com_testes`), distinguindo autômatos diferentes (exit code `1`) de palavra-teste inconsistente no JSON (exit code `3`).
 2. **Testes unitários por módulo e catálogo de exemplos (`tests/test_*.c`):**
-   - 11 executáveis de teste cobrindo todos os módulos (`test_automato`, `test_io`, `test_exporta`, `test_multi_ini`, `test_afnlambda`, `test_afn_para_afd`, `test_minimiza`, `test_simula`, `test_produto`, `test_equiv`, `test_exemplos`) e casos extremos (ciclos de λ, palavra vazia ε, linguagem vazia, AFD incompleto no complemento, limite de 64 estados, alfabetos distintos no produto).
+   - 11 executáveis de teste cobrindo todos os módulos (`test_automato`, `test_io`, `test_exporta`, `test_multi_ini`, `test_afnlambda`, `test_afn_para_afd`, `test_minimiza`, `test_simula`, `test_produto`, `test_equiv`, `test_exemplos`) e casos extremos (ciclos de λ, palavra vazia ε, linguagem vazia, AFD incompleto no complemento, limite de 256 estados / 32 símbolos e o primeiro valor acima deles, AFN→AFD de 128 e 256 estados, produto de 72 e 255 pares, alfabetos distintos no produto), além de `tests/test_formato.sh` (descrição, `estado-inicial`, λ/ε, palavras-teste na raiz e alinhamento da tabela com `∅`).
 3. **Fluxo integrado ponta a ponta (`tests/fluxo.sh`, `tests/test_menu.sh`, `tests/test_simula_modes.sh`):**
    - Exercita o binário `bin/lfa` via `stdin` encadeando todas as opções do menu, exportando para `.json`, reimportando e comprovando a equivalência com `bin/equiv`.
 4. **Sanitizers, análise estática e *fuzzing* (`Makefile` + `tests/fuzz_parser.sh`):**
@@ -328,18 +334,22 @@ make valgrind   # executa a suíte sob Valgrind (se instalado)
 ```
 
 ### 5.2 Uso interativo (menu) e linha de comando
-Ao executar `./bin/lfa`, o programa exibe o menu principal mantendo uma lista de até 32 autômatos em memória:
+Ao executar `./bin/lfa`, o programa exibe o menu principal mantendo uma lista de até 32 autômatos em memória (a primeira linha diz quantos há):
 ```text
 ========================= LFA_AFs =========================
- 1) Carregar automato (.json)       6) Uniao          (AFD-2)
- 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
- 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
- 4) AFN -> AFD                      9) Complemento    (AFD-1)
- 5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json/.dot/.jff)      P) Palavras-teste (auto)
- M) Mostrar automato                L) Listar automatos
+ Em memória: 2 autômatos (L para listar)
+
+ 1) Carregar autômato (.json)      6) União           (2 AFDs)
+ 2) Vários iniciais -> AFN-λ       7) Interseção      (2 AFDs)
+ 3) AFN-λ -> AFN                   8) Subtração A-B   (2 AFDs)
+ 4) AFN -> AFD                     9) Complemento     (1 AFD)
+ 5) Minimizar AFD                  T) Testar palavras
+ M) Mostrar autômato               P) Palavras-teste do JSON
+ E) Exportar (.json/.dot/.jff)     L) Listar autômatos
  0) Sair
 ```
+A opção 1 lista os `.json` de `exemplos/` numerados (ou aceita um caminho). Cada operação mostra a lista em colunas (nome, descrição, tipo · estados) e pede o autômato, ou `Primeiro autômato (A)` e `Segundo autômato (B)`; com um único autômato em memória ele é usado direto. O teste de palavras pelo terminal usa um cabeçalho único e o prompt `> `, com a resposta em coluna e um total ao sair.
+
 Utilitários de linha de comando:
 - `./bin/lfa --mostra exemplos/quadro_exemplo.json`: imprime a tabela de transição de todos os autômatos do arquivo;
 - `./bin/equiv exemplos/varios_automatos.json afn_exemplo afd_par_a 8`: compara dois autômatos por força bruta até tamanho 8 e valida suas `palavras-teste`.
@@ -348,9 +358,9 @@ Utilitários de linha de comando:
 
 ## 6. Limitações e Trabalho Futuro
 
-1. **Limite de 64 estados (`MAX_EST = 64`) e 16 símbolos (`MAX_SIM = 16`):** decorrente da representação de conjuntos em um único `unsigned long long`. Caso a construção de subconjuntos (`2^n`) ou o produto cartesiano (`|Q_A| × |Q_B|`) exceda 64 estados alcançáveis, a operação avisa o usuário e aborta com segurança. Como trabalho futuro, `Conj` pode ser estendido para um vetor de 2 ou 4 palavras de 64 bits (128 ou 256 estados).
+1. **Limite de 256 estados (`MAX_EST = 256`) e 32 símbolos (`MAX_SIM = 32`):** decorrente do tamanho fixo do bitset `Conj` (4 palavras de 64 bits) e da ausência de `malloc`. Caso a construção de subconjuntos (`2^n`), o produto cartesiano (`|Q_A| × |Q_B|`) ou o complemento com estado morto exceda 256 estados, a operação avisa o usuário e aborta com segurança. Aumentar o limite é só mudar `MAX_EST` (o bitset cresce junto), ao custo de memória (~280 KB por autômato hoje).
 2. **Símbolos de 1 byte ASCII visível:** cada símbolo do alfabeto é representado por 1 `char` ASCII visível (exceto `'&'` e `'#'`). Suporte a símbolos multi-caractere ou UTF-8 completo exigiria tabela de símbolos por string.
-3. **Complexidade da minimização:** o algoritmo de preenchimento de tabela executa em `O(n³ |Σ|)` no pior caso (completamente instantâneo para `n ≤ 64`). Para autômatos com milhares de estados, o algoritmo de Hopcroft (`O(|Σ| n log n)`) seria uma evolução natural.
+3. **Complexidade da minimização:** o algoritmo de preenchimento de tabela executa em `O(n³ |Σ|)` no pior caso (cerca de 0,2 s no pior caso testado, um contador de 256 estados sobre 32 símbolos; instantâneo nos exemplos normais). Para autômatos com milhares de estados, o algoritmo de Hopcroft (`O(|Σ| n log n)`) seria uma evolução natural.
 
 ---
 

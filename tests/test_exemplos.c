@@ -22,7 +22,9 @@ static const char *arquivos[] = {
     "exemplos/min_hopcroft.json", "exemplos/op_a.json", "exemplos/op_b.json",
     "exemplos/op_c.json", "exemplos/conjuntos_chaves.json",
     "exemplos/quadro_exemplo.json", "exemplos/varios_automatos.json",
-    "exemplos/catalogo.json", "exemplos/operacoes.json"
+    "exemplos/catalogo.json", "exemplos/operacoes.json",
+    "exemplos/quadro_professor.json", "exemplos/com_descricao.json",
+    "exemplos/estado_inicial_singular.json", "exemplos/grande_100_estados.json"
 };
 
 /* Cada exemplo tem um gabarito homonimo em tests/casos/esperados/. */

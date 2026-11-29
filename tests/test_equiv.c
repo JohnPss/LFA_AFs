@@ -129,7 +129,7 @@ static void testa_propriedades_operacoes(void) {
     monta_afd_par_a(&a);
     monta_afd_termina_b(&b);
     /* A final em {0, 1}; B final em {1, 3} */
-    monta_produto_ab(&u, CONJ_UNITARIO(0) | CONJ_UNITARIO(1) | CONJ_UNITARIO(3));
+    monta_produto_ab(&u, conj_uniao(conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1)), CONJ_UNITARIO(3)));
     monta_produto_ab(&inter, CONJ_UNITARIO(1));
     monta_produto_ab(&sub, CONJ_UNITARIO(0));
     CHECA(afd_complemento(&a, &comp) == 0);
@@ -140,13 +140,14 @@ static void testa_propriedades_operacoes(void) {
     CHECA(propriedade_complemento(&a, &comp, 8, contra) == 1);
 
     /* Planta defeito em cada resultado e garante que o oraculo detecta e devolve contraexemplo */
-    errado = u; errado.fin ^= CONJ_UNITARIO(3);
+    errado = u; conj_tira(&errado.fin, 3);
     CHECA(propriedade_uniao(&a, &b, &errado, 8, contra) == 0 && strcmp(contra, "ab") == 0);
-    errado = inter; errado.fin |= CONJ_UNITARIO(0);
+    errado = inter; conj_poe(&errado.fin, 0);
     CHECA(propriedade_intersecao(&a, &b, &errado, 8, contra) == 0 && strcmp(contra, "") == 0);
     errado = sub; errado.fin = CONJ_VAZIO;
     CHECA(propriedade_subtracao(&a, &b, &errado, 8, contra) == 0 && strcmp(contra, "") == 0);
-    errado = comp; errado.fin ^= CONJ_UNITARIO(0);
+    errado = comp; errado.fin = conj_uniao(conj_menos(errado.fin, CONJ_UNITARIO(0)),
+                                           conj_menos(CONJ_UNITARIO(0), errado.fin));   /* inverte 0 */
     CHECA(propriedade_complemento(&a, &errado, 8, contra) == 0 && strcmp(contra, "") == 0);
 
     /* Garante que argumentos obrigatorios NULL (inclusive b) retornam -1 conforme equiv.h */

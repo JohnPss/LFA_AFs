@@ -1,0 +1,18 @@
+# Copia do quadro do professor (docs/input-format.jpeg): conjuntos com { } e
+# "palavras-teste" FORA do automato, na raiz; vale para o automato anterior.
+@ automato1
+REJEITADA <epsilon>
+ACEITA a
+ACEITA ab
+ACEITA abab
+ACEITA ba
+REJEITADA abb
+REJEITADA bbb
+REJEITADA b
+@ automato2
+REJEITADA <epsilon>
+REJEITADA 0
+REJEITADA 01
+ACEITA 1
+ACEITA 10
+ACEITA 111

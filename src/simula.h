@@ -6,7 +6,8 @@
 #include "io.h"
 
 /* Contrato: funciona para AFD, AFN e AFN-lambda (simula o conjunto de estados). A palavra
- * vazia e epsilon; simbolo fora do alfabeto rejeita a palavra (os modos interativos avisam).
+ * vazia e epsilon (no terminal e no .txt: linha vazia, "&" ou "ε" sozinhos); simbolo fora do
+ * alfabeto rejeita a palavra (os modos interativos avisam).
  * testa_palavras_automato devolve quantas palavras-teste falharam (0 = todas bateram);
  * testa_arquivo devolve != 0 se o arquivo de palavras nao puder ser lido. */
 int  aceita(const Automato *a, const char *palavra);   /* 1 aceita, 0 rejeita */

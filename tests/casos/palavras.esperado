@@ -1,6 +1,6 @@
-"ab" -> ACEITA
-"aab" -> ACEITA
-"b" -> REJEITADA
-"" -> REJEITADA
-"abab" -> ACEITA
-3 aceitas, 2 rejeitadas
+  ab              ACEITA
+  aab             ACEITA
+  b               REJEITADA
+  (vazia)         REJEITADA
+  abab            ACEITA
+Total: 5 palavras · 3 aceitas · 2 rejeitadas

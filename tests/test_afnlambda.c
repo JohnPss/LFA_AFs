@@ -31,7 +31,7 @@ static void testa_fecho_ciclos(void) {
 
     /* O fecho de q2 nao tem saidas: deve conter apenas q2 */
     Conj f2 = fecho_lambda(&a, CONJ_UNITARIO(2));
-    CHECA(f2 == CONJ_UNITARIO(2));
+    CHECA(conj_igual(f2, CONJ_UNITARIO(2)));
 }
 
 /* 2. Testa fecho-lambda de conjunto vazio e conjunto sem transicoes lambda */
@@ -44,11 +44,11 @@ static void testa_fecho_vazio_e_sem_lambda(void) {
     auto_adiciona_transicao(&a, 0, 0, 1);
 
     /* Conjunto vazio deve produzir fecho vazio */
-    CHECA(fecho_lambda(&a, CONJ_VAZIO) == CONJ_VAZIO);
+    CHECA(conj_igual(fecho_lambda(&a, CONJ_VAZIO), CONJ_VAZIO));
 
     /* Conjunto sem transicoes lambda deve retornar o proprio conjunto */
-    CHECA(fecho_lambda(&a, CONJ_UNITARIO(0)) == CONJ_UNITARIO(0));
-    CHECA(fecho_lambda(&a, CONJ_UNITARIO(1)) == CONJ_UNITARIO(1));
+    CHECA(conj_igual(fecho_lambda(&a, CONJ_UNITARIO(0)), CONJ_UNITARIO(0)));
+    CHECA(conj_igual(fecho_lambda(&a, CONJ_UNITARIO(1)), CONJ_UNITARIO(1)));
 }
 
 /* 3. Testa auto-laco lambda e lambda para multiplos destinos */
@@ -62,7 +62,7 @@ static void testa_fecho_autolaco_e_multiplos_destinos(void) {
 
     /* Auto-laco lambda em q0 */
     auto_adiciona_transicao(&a, 0, LAMBDA, 0);
-    CHECA(fecho_lambda(&a, CONJ_UNITARIO(0)) == CONJ_UNITARIO(0));
+    CHECA(conj_igual(fecho_lambda(&a, CONJ_UNITARIO(0)), CONJ_UNITARIO(0)));
 
     /* Lambda de q0 para tres destinos distintos */
     auto_adiciona_transicao(&a, 0, LAMBDA, 1);
@@ -89,7 +89,7 @@ static void testa_conversao_exemplo(void) {
 
     /* Verifica se todos os lambdas foram eliminados */
     for (int q = 0; q < out.n_est; q++) {
-        CHECA(out.delta[q][LAMBDA] == CONJ_VAZIO);
+        CHECA(conj_igual(out.delta[q][LAMBDA], CONJ_VAZIO));
     }
 
     /* No exemplo original, q0 -> q1 por lambda, e q1 e final.
@@ -115,7 +115,7 @@ static void testa_conversao_lambda_no_meio(void) {
     auto_adiciona_transicao(&in, 1, LAMBDA, 2);
 
     CHECA(afnlambda_para_afn(&in, &out) == 0);
-    CHECA(out.delta[0][LAMBDA] == CONJ_VAZIO);
+    CHECA(conj_igual(out.delta[0][LAMBDA], CONJ_VAZIO));
     CHECA(CONJ_TEM(out.delta[0][0], 1));
     CHECA(CONJ_TEM(out.delta[0][0], 2));
     CHECA(CONJ_TEM(out.fin, 1));
@@ -162,12 +162,12 @@ static void testa_conversao_sem_lambda(void) {
     CHECA(afnlambda_para_afn(&in, &out) == 0);
     CHECA(out.n_est == in.n_est);
     CHECA(out.n_sim == in.n_sim);
-    CHECA(out.ini == in.ini);
-    CHECA(out.fin == in.fin);
-    CHECA(out.delta[0][0] == in.delta[0][0]);
-    CHECA(out.delta[1][1] == in.delta[1][1]);
-    CHECA(out.delta[0][LAMBDA] == CONJ_VAZIO);
-    CHECA(out.delta[1][LAMBDA] == CONJ_VAZIO);
+    CHECA(conj_igual(out.ini, in.ini));
+    CHECA(conj_igual(out.fin, in.fin));
+    CHECA(conj_igual(out.delta[0][0], in.delta[0][0]));
+    CHECA(conj_igual(out.delta[1][1], in.delta[1][1]));
+    CHECA(conj_igual(out.delta[0][LAMBDA], CONJ_VAZIO));
+    CHECA(conj_igual(out.delta[1][LAMBDA], CONJ_VAZIO));
 }
 
 int main(void) {

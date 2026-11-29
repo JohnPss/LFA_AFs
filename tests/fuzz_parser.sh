@@ -64,17 +64,18 @@ done
 { printf '{"g": {"transicoes": [["'; repete 600 q; printf '", "q0", "a"]]}}\n'; } > "$DIR/gigante_trans.json"
 { printf '{"g": {"'; repete 5000 '[' ; printf '\n'; } > "$DIR/colchetes.json"
 { printf '# '; repete 9000 '#'; printf '\n{}\n'; } > "$DIR/gigante_comentario.json"
-# mais transicoes do que o parser guarda (MAX_JSON_TRANS = 8192)
-trans=$(awk 'BEGIN { for (i = 0; i < 8300; i++) printf "[\"q0\",\"q0\",\"a\"]%s", i < 8299 ? "," : "" }')
+# mais transicoes do que o parser guarda (MAX_JSON_TRANS = 16384)
+trans=$(awk 'BEGIN { for (i = 0; i < 16500; i++) printf "[\"q0\",\"q0\",\"a\"]%s", i < 16499 ? "," : "" }')
 automato '"a"' '"q0"' '"q0"' '"q0"' "$trans" > "$DIR/muitas_transicoes.json"
 # arquivo acima do buffer de 2 MB
 { printf '{"g": {"alfabeto": ["a"]}}\n#'; repete 2200000 x; printf '\n'; } > "$DIR/arquivo_3mb.json"
 
-# 3) limites: 65+ estados, 17+ simbolos, nomes de 32+ caracteres, muitos automatos
-for n in 63 64 65 70 200; do
+# 3) limites: 257+ estados, 33+ simbolos (e os limites antigos 64/16), nomes de 32+ caracteres,
+#    muitos automatos
+for n in 63 64 65 70 200 255 256 257 300; do
     automato '"a"' "$(lista $n s)" '"s0"' '"s1"' '["s0","s1","a"]' > "$DIR/estados_$n.json"
 done
-for n in 15 16 17 40; do
+for n in 15 16 17 31 32 33 40; do
     alfa=$(awk -v n=$n 'BEGIN { for (i = 0; i < n; i++) printf "\"%c\"%s", 65 + i, i < n - 1 ? ", " : "" }')
     automato "$alfa" '"q0"' '"q0"' '"q0"' '["q0","q0","A"]' > "$DIR/simbolos_$n.json"
 done
@@ -82,9 +83,13 @@ for n in 31 32 33 100; do
     nome=$(repete $n x)
     automato '"a"' "\"$nome\", \"q1\"" "\"$nome\"" '"q1"' "[\"$nome\",\"q1\",\"a\"]" > "$DIR/nome_$n.json"
 done
-# transicoes de s0 para todos os 64 estados, duas vezes cada
-trans=$(awk 'BEGIN { for (k = 0; k < 2; k++) for (i = 0; i < 64; i++) printf "%s[\"s0\",\"s%d\",\"a\"]", (k || i) ? "," : "", i }')
-automato '"a"' "$(lista 64 s)" '"s0"' '"s63"' "$trans" > "$DIR/destinos_repetidos.json"
+# transicoes de s0 para todos os 256 estados, duas vezes cada (com lambda "λ" e "ε" tambem)
+trans=$(awk 'BEGIN { for (k = 0; k < 2; k++) for (i = 0; i < 256; i++) printf "%s[\"s0\",\"s%d\",\"a\"]", (k || i) ? "," : "", i }')
+automato '"a"' "$(lista 256 s)" '"s0"' '"s255"' "$trans" > "$DIR/destinos_repetidos.json"
+automato '"a"' '"q0", "q1"' '"q0"' '"q1"' '["q0","q1","λ"],["q1","q0","ε"],["q0","q0","λλ"]' > "$DIR/lambda_utf8.json"
+# variacoes de formato: descricao, estado-inicial singular, palavras-teste na raiz
+printf '{"a": {"descricao": "%s", "alfabeto": ["a"], "estados": ["q"], "estado-inicial": "q", "estados-finais": [], "transicoes": []}, "palavras-teste": {"aceitas": [], "rejeitadas": [""]}}\n' "$(repete 400 d)" > "$DIR/variacoes.json"
+printf '{"palavras-teste": {}, "palavras-teste": {}}\n' > "$DIR/pt_raiz_so.json"
 for n in 32 64 65 100; do
     awk -v n=$n 'BEGIN { printf "{"; for (i = 0; i < n; i++) printf "%s\"a%d\": {\"alfabeto\": [\"a\"], \"estados\": [\"q\"], \"estados-iniciais\": [\"q\"], \"estados-finais\": [], \"transicoes\": []}", i ? "," : "", i; print "}" }' > "$DIR/automatos_$n.json"
 done

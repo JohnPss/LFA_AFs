@@ -12,7 +12,7 @@
 /* Abre o arquivo para escrita; se nao der (pasta inexistente, sem permissao), avisa em stderr e devolve NULL. */
 static FILE *abre(const char *arq) {
     FILE *f = fopen(arq, "w");
-    if (!f) fprintf(stderr, "%s: nao foi possivel criar o arquivo\n", arq);
+    if (!f) fprintf(stderr, "%s: não foi possível criar o arquivo\n", arq);
     return f;
 }
 
@@ -59,7 +59,9 @@ static void dot_setas(FILE *f, const Automato *a, int q) {
         dot_nome(f, a->nome[q]);
         fprintf(f, " -> ");
         dot_nome(f, a->nome[d]);
-        fprintf(f, " [label=\"%s\"];\n", rotulo);
+        fprintf(f, " [label=");
+        dot_nome(f, rotulo);                       /* simbolos " e \ tambem precisam de escape */
+        fprintf(f, "];\n");
     }
 }
 
@@ -67,7 +69,13 @@ static void dot_setas(FILE *f, const Automato *a, int q) {
 int auto_salva_dot(const Automato *a, const char *arq) {
     FILE *f = abre(arq);
     if (!f) return 1;
-    fprintf(f, "digraph AF {\n  rankdir=LR;\n  node [shape=circle];\n");
+    fprintf(f, "digraph AF {\n  rankdir=LR;\n");
+    if (a->desc[0]) {                              /* descricao vira o titulo do desenho */
+        fprintf(f, "  labelloc=t;\n  label=");
+        dot_nome(f, a->desc);
+        fprintf(f, ";\n");
+    }
+    fprintf(f, "  node [shape=circle];\n");
     for (int q = 0; q < a->n_est; q++) {
         if (CONJ_TEM(a->ini, q)) {                 /* seta "do nada" para cada inicial */
             fprintf(f, "  __ini%d [shape=point];\n  __ini%d -> ", q, q);
@@ -123,15 +131,26 @@ static void jff_transicoes(FILE *f, const Automato *a, int q) {
         }
 }
 
+/* Comentario XML com a descricao; "--" nao pode aparecer dentro de <!-- --> e vira "- -". */
+static void jff_comentario(FILE *f, const char *desc) {
+    fputs("<!-- descricao: ", f);
+    for (const char *p = desc; *p; p++) {
+        fputc(*p, f);
+        if (*p == '-' && (p[1] == '-' || p[1] == '\0')) fputc(' ', f);
+    }
+    fputs(" -->\n", f);
+}
+
 /* Salva em .jff (JFLAP). O JFLAP so aceita 1 estado inicial: com varios, recusa e manda usar o item 1 antes. */
 int auto_salva_jff(const Automato *a, const char *arq) {
     FILE *f;
     if (conj_conta(a->ini) > 1) {
-        fprintf(stderr, "%s: o JFLAP aceita so 1 estado inicial; converta antes com o item 1\n", arq);
+        fprintf(stderr, "%s: o JFLAP aceita só 1 estado inicial; converta antes com a opção 2\n", arq);
         return 1;
     }
     if (!(f = abre(arq))) return 1;
     fprintf(f, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n");
+    if (a->desc[0]) jff_comentario(f, a->desc);    /* o JFLAP nao tem campo de descricao */
     fprintf(f, "<structure>\n\t<type>fa</type>\n\t<automaton>\n");
     for (int q = 0; q < a->n_est; q++) jff_estado(f, a, q);
     for (int q = 0; q < a->n_est; q++) jff_transicoes(f, a, q);
@@ -174,7 +193,7 @@ static void json_transicoes(FILE *f, const Automato *a) {
     fprintf(f, "    \"transicoes\": [\n");
     for (int q = 0; q < a->n_est; q++) {
         for (int s = 0; s <= LAMBDA; s++) {
-            if (!coluna_valida(a, s) || !a->delta[q][s]) continue;
+            if (!coluna_valida(a, s) || conj_e_vazio(a->delta[q][s])) continue;
             for (int d = 0; d < a->n_est; d++) {
                 if (!CONJ_TEM(a->delta[q][s], d)) continue;
                 if (!prim) fprintf(f, ",\n");
@@ -216,7 +235,13 @@ int auto_salva_json_com_testes(const Automato *a, const char *arq,
     if (!nome || !*nome) nome = "automato1";
     fprintf(f, "{\n  ");
     json_str(f, nome);
-    fprintf(f, ": {\n    \"alfabeto\": [");
+    fprintf(f, ": {\n");
+    if (a->desc[0]) {
+        fprintf(f, "    \"descricao\": ");
+        json_str(f, a->desc);
+        fprintf(f, ",\n");
+    }
+    fprintf(f, "    \"alfabeto\": [");
     for (int s = 0; s < a->n_sim; s++) {
         if (s > 0) fputs(", ", f);
         json_str(f, (char[2]){a->alfa[s], '\0'});
