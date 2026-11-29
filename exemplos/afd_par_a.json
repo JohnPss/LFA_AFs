@@ -1,0 +1,18 @@
+{
+  "afd_par_a": {
+    "alfabeto": ["a", "b"],
+    "estados": ["par", "impar"],
+    "estados-iniciais": ["par"],
+    "estados-finais": ["par"],
+    "transicoes": [
+      ["par", "impar", "a"],
+      ["par", "par", "b"],
+      ["impar", "par", "a"],
+      ["impar", "impar", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "b", "aa", "aba"],
+      "rejeitadas": ["a", "ab"]
+    }
+  }
+}

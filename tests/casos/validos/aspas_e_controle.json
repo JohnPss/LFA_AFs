@@ -1,0 +1,13 @@
+{
+  "a": {
+    "descricao": "Descricao longa com quebra\nde linha, tab\te retorno\r para testar a listagem em 80 colunas",
+    "alfabeto": ["\"", "\\"],
+    "estados": ["q\"0", "q\\1"],
+    "estados-iniciais": ["q\"0"],
+    "estados-finais": ["q\\1"],
+    "transicoes": [
+      ["q\"0", "q\\1", "\""],
+      ["q\\1", "q\\1", "\\"]
+    ]
+  }
+}

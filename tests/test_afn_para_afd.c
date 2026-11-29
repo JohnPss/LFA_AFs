@@ -4,10 +4,11 @@
 #include "automato.h"
 #include "io.h"
 #include "conv.h"
+#include "equiv.h"
 
 static void testa_conversao_afn_exemplo(void) {
     Automato entrada, saida;
-    CHECA(auto_le("exemplos/afn_exemplo.txt", &entrada) == 0);
+    CHECA(auto_le("exemplos/afn_exemplo.json", &entrada) == 0);
     CHECA(afn_para_afd(&entrada, &saida) == 0);
     CHECA(saida.n_est == 3);
     CHECA(auto_e_afd(&saida));
@@ -19,7 +20,7 @@ static void testa_conversao_afn_exemplo(void) {
         }
     }
 
-    CHECA(saida.ini == CONJ_UNITARIO(0));
+    CHECA(conj_igual(saida.ini, CONJ_UNITARIO(0)));
     CHECA(CONJ_TEM(saida.fin, 2));
 }
 
@@ -53,7 +54,7 @@ static void testa_lambda_multi_iniciais(void) {
     auto_adiciona_estado(&entrada, "q0");
     auto_adiciona_estado(&entrada, "q1");
     auto_adiciona_estado(&entrada, "q2");
-    entrada.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
+    entrada.ini = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1));
     entrada.fin = CONJ_UNITARIO(2);
     auto_adiciona_transicao(&entrada, 0, LAMBDA, 1);
     auto_adiciona_transicao(&entrada, 1, 0, 2);
@@ -97,28 +98,39 @@ static void testa_quinto_do_fim(void) {
     }
 }
 
-static void testa_estouro_max_est(void) {
-    /* 7o simbolo do fim: exigiria 128 estados no AFD (> MAX_EST = 64) */
-    Automato entrada, saida;
-    auto_zera(&entrada);
-    auto_adiciona_simbolo(&entrada, 'a');
-    auto_adiciona_simbolo(&entrada, 'b');
-    for (int i = 0; i <= 7; i++) {
+/* AFN "o k-esimo simbolo a partir do fim e 'a'" (k + 1 estados): o AFD tem 2^k estados. */
+static void monta_kesimo_do_fim(Automato *entrada, int k) {
+    auto_zera(entrada);
+    auto_adiciona_simbolo(entrada, 'a');
+    auto_adiciona_simbolo(entrada, 'b');
+    for (int i = 0; i <= k; i++) {
         char nome[TAM_NOME];
         snprintf(nome, sizeof(nome), "q%d", i);
-        auto_adiciona_estado(&entrada, nome);
+        auto_adiciona_estado(entrada, nome);
     }
-    entrada.ini = CONJ_UNITARIO(0);
-    entrada.fin = CONJ_UNITARIO(7);
-    auto_adiciona_transicao(&entrada, 0, 0, 0);
-    auto_adiciona_transicao(&entrada, 0, 1, 0);
-    auto_adiciona_transicao(&entrada, 0, 0, 1);
-    for (int i = 1; i <= 6; i++) {
-        auto_adiciona_transicao(&entrada, i, 0, i + 1);
-        auto_adiciona_transicao(&entrada, i, 1, i + 1);
+    entrada->ini = CONJ_UNITARIO(0);
+    entrada->fin = CONJ_UNITARIO(k);
+    auto_adiciona_transicao(entrada, 0, 0, 0);
+    auto_adiciona_transicao(entrada, 0, 1, 0);
+    auto_adiciona_transicao(entrada, 0, 0, 1);
+    for (int i = 1; i < k; i++) {
+        auto_adiciona_transicao(entrada, i, 0, i + 1);
+        auto_adiciona_transicao(entrada, i, 1, i + 1);
     }
+}
 
-    /* Deve falhar retornando != 0 com mensagem de erro no stderr, sem crash */
+static void testa_estouro_max_est(void) {
+    static Automato entrada, saida;
+    /* 7o do fim: 128 estados (passava do limite antigo de 64) */
+    monta_kesimo_do_fim(&entrada, 7);
+    CHECA(afn_para_afd(&entrada, &saida) == 0 && saida.n_est == 128 && auto_e_afd(&saida));
+    CHECA(equivalentes(&entrada, &saida, 10, NULL) == 1);
+    /* 8o do fim: exatamente MAX_EST = 256 estados, no limite */
+    monta_kesimo_do_fim(&entrada, 8);
+    CHECA(afn_para_afd(&entrada, &saida) == 0 && saida.n_est == MAX_EST && auto_e_completo(&saida));
+    CHECA(equivalentes(&entrada, &saida, 11, NULL) == 1);
+    /* 9o do fim: exigiria 512 estados (> MAX_EST); deve falhar com mensagem, sem crash */
+    monta_kesimo_do_fim(&entrada, 9);
     fprintf(stderr, "(o erro abaixo e esperado pelo teste)\n");
     CHECA(afn_para_afd(&entrada, &saida) != 0);
 }

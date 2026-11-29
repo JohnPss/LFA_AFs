@@ -1,0 +1,20 @@
+{
+  "multi_inicial": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "p0", "p1"],
+    "estados-iniciais": ["q0", "p0"],
+    "estados-finais": ["q1", "p1"],
+    "transicoes": [
+      ["q0", "q1", "a"],
+      ["q1", "q1", "a"],
+      ["q1", "q1", "b"],
+      ["p0", "p0", "a"],
+      ["p0", "p0", "b"],
+      ["p0", "p1", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["a", "b", "ab", "aa", "abba", "bab"],
+      "rejeitadas": ["", "ba", "bba"]
+    }
+  }
+}

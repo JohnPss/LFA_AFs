@@ -20,4 +20,4 @@ O `.github/CODEOWNERS` já pede essa revisão automaticamente quando o PR mexe n
 - Não altere assinaturas dos `.h` sem abrir issue e avisar o grupo.
 
 ## Definition of Done
-Compila sem warnings · testes do item passam · equivalência por força bruta passa · casos extremos tratados · comentado · exemplo em `exemplos/` (.json ou .txt) + linha no README · PR aprovado e mergeado.
+Compila sem warnings · testes do item passam · equivalência por força bruta passa · casos extremos tratados · comentado · exemplo em `exemplos/` (.json) + linha no README · PR aprovado e mergeado.

@@ -1,4 +1,0 @@
-estados: q0
-iniciais: q0
-finais:
-transicoes:

@@ -1,42 +1,36 @@
-/* Testes do item 10: exportar .txt, .dot, .jff e .json (ida e volta). */
+/* Testes do item 10: exportar .json (ida e volta), .dot e .jff. */
 #include <string.h>
 #include "teste.h"
 #include "io.h"
 #include "exporta.h"
 
-#define TMP_TXT  "bin/test_exporta.txt"
 #define TMP_DOT  "bin/test_exporta.dot"
 #define TMP_JFF  "bin/test_exporta.jff"
 #define TMP_JSON "bin/test_exporta.json"
 
-/* Mesmos simbolos, estados (nomes e ordem), iniciais, finais e transicoes. */
+/* Mesma descricao, simbolos, estados (nomes e ordem), iniciais, finais e transicoes. */
 static int iguais(const Automato *x, const Automato *y) {
     if (x->n_est != y->n_est || x->n_sim != y->n_sim) return 0;
-    if (x->ini != y->ini || x->fin != y->fin) return 0;
+    if (strcmp(x->desc, y->desc) != 0) return 0;
+    if (!conj_igual(x->ini, y->ini) || !conj_igual(x->fin, y->fin)) return 0;
     if (memcmp(x->alfa, y->alfa, (size_t)x->n_sim) != 0) return 0;
     for (int q = 0; q < x->n_est; q++) {
         if (strcmp(x->nome[q], y->nome[q]) != 0) return 0;
         for (int s = 0; s <= LAMBDA; s++)
-            if ((s < x->n_sim || s == LAMBDA) && x->delta[q][s] != y->delta[q][s]) return 0;
+            if ((s < x->n_sim || s == LAMBDA) && !conj_igual(x->delta[q][s], y->delta[q][s])) return 0;
     }
     return 1;
 }
 
-/* Salva em .txt, le de volta e compara com o original. */
-static int ida_e_volta_txt(const Automato *a) {
-    Automato b;
-    return auto_salva_txt(a, TMP_TXT) == 0 && auto_le(TMP_TXT, &b) == 0 && iguais(a, &b);
-}
-
 /* Salva em .json, le de volta e compara com o original. */
 static int ida_e_volta_json(const Automato *a) {
-    Automato b;
+    static Automato b;
     return auto_salva_json(a, TMP_JSON) == 0 && auto_le(TMP_JSON, &b) == 0 && iguais(a, &b);
 }
 
 /* O arquivo contem o trecho? */
 static int contem(const char *arq, const char *trecho) {
-    static char buf[65536];
+    static char buf[1 << 20];
     FILE *f = fopen(arq, "r");
     size_t n = f ? fread(buf, 1, sizeof buf - 1, f) : 0;
     buf[n] = '\0';
@@ -46,16 +40,18 @@ static int contem(const char *arq, const char *trecho) {
 
 static void testa_ida_e_volta_arquivos(void) {
     static const char *ARQS[] = {
-        "exemplos/afn_exemplo.txt", "exemplos/afnlambda_exemplo.txt",
-        "tests/casos/validos/formato_livre.txt",        /* 2 iniciais, sem finais, lambda */
-        "tests/casos/validos/limite_64_estados.txt",    /* 64 estados de nome longo */
-        "exemplos/quadro_exemplo.json",
+        "exemplos/afn_exemplo.json", "exemplos/afnlambda_exemplo.json",
+        "exemplos/multi_inicial.json", "exemplos/min_hopcroft.json",
+        "tests/casos/validos/finais_vazio.json",           /* 2 iniciais, sem finais, lambda */
+        "tests/casos/validos/limite_64_estados.json",    /* 64 estados de nome longo */
+        "tests/casos/validos/limite_256_estados.json",   /* MAX_EST estados, MAX_SIM simbolos */
+        "exemplos/quadro_exemplo.json", "exemplos/quadro_professor.json",
+        "exemplos/com_descricao.json", "exemplos/estado_inicial_singular.json",
+        "exemplos/grande_100_estados.json",
     };
     for (int i = 0; i < (int)(sizeof ARQS / sizeof ARQS[0]); i++) {
-        Automato a;
+        static Automato a;
         CHECA(auto_le(ARQS[i], &a) == 0);
-        if (!ida_e_volta_txt(&a)) printf("  ida e volta txt falhou: %s\n", ARQS[i]);
-        CHECA(ida_e_volta_txt(&a));
         if (!ida_e_volta_json(&a)) printf("  ida e volta json falhou: %s\n", ARQS[i]);
         CHECA(ida_e_volta_json(&a));
     }
@@ -105,7 +101,6 @@ static void monta_nomes_gerados(Automato *a) {
 static void testa_nomes_gerados(void) {
     Automato a;
     monta_nomes_gerados(&a);
-    CHECA(ida_e_volta_txt(&a));
     CHECA(ida_e_volta_json(&a));
     CHECA(auto_salva_dot(&a, TMP_DOT) == 0);
     CHECA(contem(TMP_DOT, "\"{q0,q1}\" -> \"q0,p1\" [label=\"0\"];"));
@@ -114,7 +109,7 @@ static void testa_nomes_gerados(void) {
     CHECA(contem(TMP_DOT, "__ini0 -> \"{q0,q1}\";"));
 }
 
-/* Escape de aspas e barras em simbolos e nomes de estados no round-trip JSON e TXT. */
+/* Escape de aspas e barras em simbolos e nomes de estados no round-trip JSON. */
 static void testa_escape_json_simbolos_e_nomes(void) {
     Automato a;
     auto_zera(&a);
@@ -128,12 +123,11 @@ static void testa_escape_json_simbolos_e_nomes(void) {
     auto_adiciona_transicao(&a, 1, 1, 0);
     auto_adiciona_transicao(&a, 0, LAMBDA, 1);
     CHECA(ida_e_volta_json(&a));
-    CHECA(ida_e_volta_txt(&a));
 }
 
 static void testa_dot_e_jff_com_lambda(void) {
     Automato a;
-    CHECA(auto_le("exemplos/afnlambda_exemplo.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afnlambda_exemplo.json", &a) == 0);
     CHECA(auto_salva_dot(&a, TMP_DOT) == 0);
     CHECA(contem(TMP_DOT, "\"q0\" -> \"q1\" [label=\"\xCE\xBB\"];"));
     CHECA(auto_salva_jff(&a, TMP_JFF) == 0);
@@ -146,14 +140,39 @@ static void testa_dot_e_jff_com_lambda(void) {
 /* Erros: JFLAP com 2 iniciais e pasta inexistente retornam != 0 sem crash. */
 static void testa_erros(void) {
     Automato a;
-    CHECA(auto_le("tests/casos/validos/formato_livre.txt", &a) == 0);
-    fprintf(stderr, "(os 5 erros abaixo sao esperados pelo teste)\n");
+    CHECA(auto_le("tests/casos/validos/finais_vazio.json", &a) == 0);
+    fprintf(stderr, "(os 4 erros abaixo sao esperados pelo teste)\n");
     CHECA(auto_salva_jff(&a, TMP_JFF) != 0);
-    CHECA(auto_salva_txt(&a, "bin/pasta_que_nao_existe/x.txt") != 0);
     CHECA(auto_salva_dot(&a, "bin/pasta_que_nao_existe/x.dot") != 0);
     CHECA(auto_salva_json(&a, "bin/pasta_que_nao_existe/x.json") != 0);
     a.ini = CONJ_UNITARIO(0);
     CHECA(auto_salva_jff(&a, "bin/pasta_que_nao_existe/x.jff") != 0);
+}
+
+/* A descricao sai como "descricao" no .json (escapada), titulo no .dot e comentario no .jff;
+ * a lambda lida como "λ" e exportada como "&". */
+static void testa_descricao_exportada(void) {
+    static Automato a, b;
+    CHECA(auto_le("exemplos/estado_inicial_singular.json", &a) == 0);
+    CHECA(auto_salva_json(&a, TMP_JSON) == 0);
+    CHECA(contem(TMP_JSON, "\"descricao\": \"a*b* com transicao \xCE\xBB (formato com estado-inicial singular)\","));
+    CHECA(contem(TMP_JSON, "\"estados-iniciais\": [\"q0\"]"));      /* plural na exportacao */
+    CHECA(contem(TMP_JSON, "[\"q0\", \"q1\", \"&\"]"));              /* λ sai como & */
+    CHECA(!contem(TMP_JSON, "estado-inicial\""));
+    CHECA(auto_le(TMP_JSON, &b) == 0 && iguais(&a, &b));
+
+    auto_define_desc(&a, "Uniao de \"A\" -- e B-");
+    CHECA(auto_salva_json(&a, TMP_JSON) == 0 && contem(TMP_JSON, "\"descricao\": \"Uniao de \\\"A\\\" -- e B-\""));
+    CHECA(auto_le(TMP_JSON, &b) == 0 && strcmp(b.desc, a.desc) == 0);
+    CHECA(auto_salva_dot(&a, TMP_DOT) == 0);
+    CHECA(contem(TMP_DOT, "labelloc=t;\n  label=\"Uniao de \\\"A\\\" -- e B-\";"));
+    CHECA(auto_salva_jff(&a, TMP_JFF) == 0);
+    CHECA(contem(TMP_JFF, "<!-- descricao: Uniao de \"A\" - - e B-  -->"));
+
+    auto_define_desc(&a, "");                     /* sem descricao: nada a mais nos arquivos */
+    CHECA(auto_salva_json(&a, TMP_JSON) == 0 && !contem(TMP_JSON, "descricao"));
+    CHECA(auto_salva_dot(&a, TMP_DOT) == 0 && !contem(TMP_DOT, "label=\"U"));
+    CHECA(auto_salva_jff(&a, TMP_JFF) == 0 && !contem(TMP_JFF, "<!--"));
 }
 
 int main(void) {
@@ -163,5 +182,6 @@ int main(void) {
     testa_escape_json_simbolos_e_nomes();
     testa_dot_e_jff_com_lambda();
     testa_erros();
+    testa_descricao_exportada();
     return FIM_TESTES();
 }

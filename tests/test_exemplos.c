@@ -13,16 +13,18 @@ static char nomes[MAX_EXEMPLOS][TAM_AUTO_NOME];
 static PalavrasTeste testes[MAX_EXEMPLOS];
 
 static const char *arquivos[] = {
-    "exemplos/afn_exemplo.txt", "exemplos/afn_contem_aba.txt",
-    "exemplos/afnlambda_exemplo.txt", "exemplos/afnlambda_cadeia.txt",
-    "exemplos/afnlambda_ciclo.txt", "exemplos/multi_inicial.txt",
-    "exemplos/multi_inicial_01.txt", "exemplos/afd_par_a.txt",
-    "exemplos/afd_incompleto.txt", "exemplos/afd_nao_minimo.txt",
-    "exemplos/complemento_incompleto.txt", "exemplos/min_6estados.txt",
-    "exemplos/min_hopcroft.txt", "exemplos/op_a.txt", "exemplos/op_b.txt",
-    "exemplos/op_c.txt", "exemplos/conjuntos_chaves.json",
+    "exemplos/afn_exemplo.json", "exemplos/afn_contem_aba.json",
+    "exemplos/afnlambda_exemplo.json", "exemplos/afnlambda_cadeia.json",
+    "exemplos/afnlambda_ciclo.json", "exemplos/multi_inicial.json",
+    "exemplos/multi_inicial_01.json", "exemplos/afd_par_a.json",
+    "exemplos/afd_incompleto.json", "exemplos/afd_nao_minimo.json",
+    "exemplos/complemento_incompleto.json", "exemplos/min_6estados.json",
+    "exemplos/min_hopcroft.json", "exemplos/op_a.json", "exemplos/op_b.json",
+    "exemplos/op_c.json", "exemplos/conjuntos_chaves.json",
     "exemplos/quadro_exemplo.json", "exemplos/varios_automatos.json",
-    "exemplos/catalogo.json", "exemplos/operacoes.json"
+    "exemplos/catalogo.json", "exemplos/operacoes.json",
+    "exemplos/quadro_professor.json", "exemplos/com_descricao.json",
+    "exemplos/estado_inicial_singular.json", "exemplos/grande_100_estados.json"
 };
 
 /* Cada exemplo tem um gabarito homonimo em tests/casos/esperados/. */
@@ -149,18 +151,18 @@ static void valida_palavras(const char *arq) {
 /* Prova que os exemplos representam as categorias prometidas no README. */
 static void valida_categorias(void) {
     Automato a, reduzido;
-    CHECA(auto_le("exemplos/afn_contem_aba.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afn_contem_aba.json", &a) == 0);
     CHECA(!auto_e_afd(&a) && conj_conta(a.delta[0][0]) == 2);
-    CHECA(auto_le("exemplos/afnlambda_ciclo.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afnlambda_ciclo.json", &a) == 0);
     CHECA(!auto_e_afd(&a) && CONJ_TEM(a.delta[0][LAMBDA], 1));
     CHECA(CONJ_TEM(a.delta[1][LAMBDA], 0));
-    CHECA(auto_le("exemplos/multi_inicial_01.txt", &a) == 0);
+    CHECA(auto_le("exemplos/multi_inicial_01.json", &a) == 0);
     CHECA(conj_conta(a.ini) == 2);
-    CHECA(auto_le("exemplos/afd_par_a.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afd_par_a.json", &a) == 0);
     CHECA(auto_e_afd(&a) && auto_e_completo(&a));
-    CHECA(auto_le("exemplos/afd_incompleto.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afd_incompleto.json", &a) == 0);
     CHECA(auto_e_afd(&a) && !auto_e_completo(&a));
-    CHECA(auto_le("exemplos/afd_nao_minimo.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afd_nao_minimo.json", &a) == 0);
     CHECA(auto_e_afd(&a) && auto_e_completo(&a));
     CHECA(afd_minimiza(&a, &reduzido) == 0 && reduzido.n_est == 2);
 }

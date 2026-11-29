@@ -1,0 +1,18 @@
+{
+  "afn_exemplo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1", "q2"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q2"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "a"],
+      ["q0", "q0", "b"],
+      ["q1", "q2", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["ab", "aab", "bab", "abab"],
+      "rejeitadas": ["", "a", "b", "ba", "abb"]
+    }
+  }
+}

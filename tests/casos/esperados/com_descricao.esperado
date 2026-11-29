@@ -1,0 +1,20 @@
+# "descricao" opcional: vira o rotulo legivel na listagem, na tabela e na exportacao.
+@ termina_b
+REJEITADA <epsilon>
+REJEITADA a
+ACEITA b
+ACEITA ab
+REJEITADA ba
+ACEITA abb
+@ afn_subconjuntos
+REJEITADA <epsilon>
+REJEITADA a
+REJEITADA b
+ACEITA aa
+ACEITA aba
+ACEITA abba
+ACEITA aaa
+REJEITADA ab
+REJEITADA ba
+REJEITADA baa
+REJEITADA abab

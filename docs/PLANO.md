@@ -18,13 +18,13 @@ Equipe: 4 pessoas · Linguagem: C99 puro (ponto extra) · Meta: nota máxima
 | 7 | **Interseção** (AFD-2) | Produto cartesiano; final se `f1 E f2`. | P4 |
 | 8 | **Subtração** (AFD-2) | Produto cartesiano; final se `f1 E NÃO f2` (A − B). | P4 |
 | 9 | **Complemento** (AFD-1: 1 autômato) | Completar o AFD (estado morto) e inverter finais. | P3 |
-| 10 | **Exportar AFs** | Salvar em `.json` (formato principal, reimportável) e `.txt` (legado) + extras: `.dot` (Graphviz) e `.jff` (JFLAP). | P1 |
+| 10 | **Exportar AFs** | Salvar na pasta `output/` em `.json` (reimportável) + extras: `.dot` (Graphviz) e `.jff` (JFLAP). | P1 |
 
 > "AFD-2" / "AFD-1" no quadro = a operação recebe 2 / 1 autômatos. Para 6–8, se os alfabetos forem diferentes, usamos a união dos alfabetos e completamos cada AFD antes (documentar no relatório).
 
 **Definições confirmadas com o professor (quadro de requisitos — `docs/enunciado-quadro.png`):**
-- **Formato de arquivo imposto:** Sim, **formato JSON** contendo múltiplos autômatos por arquivo, transições no formato `[origem, DESTINO, simbolo]` (símbolo por último), transição λ indicada por `'&'` e chave opcional de `"palavras-teste"` (com listas `"aceitas"` e `"rejeitadas"`). O formato `.txt` original permanece aceito como legado (selecionado pela extensão).
-- **Vários estados iniciais:** Sim, múltiplos estados iniciais são permitidos e expressos no JSON como lista em `"estados-iniciais"` (e no `.txt` legado em `iniciais:`).
+- **Formato de arquivo imposto:** Sim, **formato JSON** contendo múltiplos autômatos por arquivo, transições no formato `[origem, DESTINO, simbolo]` (símbolo por último), transição λ indicada por `'&'` e chave opcional de `"palavras-teste"` (com listas `"aceitas"` e `"rejeitadas"`). É o único formato aceito para autômatos; `.txt` só para listas de palavras.
+- **Vários estados iniciais:** Sim, múltiplos estados iniciais são permitidos e expressos no JSON como lista em `"estados-iniciais"`.
 - **Item 1:** Confirmado: conversão de autômato com múltiplos estados iniciais para AFN-λ criando novo inicial único com transições λ para os antigos iniciais.
 - **Apresentação e relatório:** Mantidos conforme o cronograma e estrutura das fases M3 e M4.
 
@@ -34,16 +34,16 @@ Equipe: 4 pessoas · Linguagem: C99 puro (ponto extra) · Meta: nota máxima
 
 1. **Um único tipo `Automato`** para AFD/AFN/AFN-λ. Não existem 3 structs.
 2. **Sem `malloc`.** Vetores de tamanho fixo → zero vazamento, zero ponteiro quebrado, fácil de explicar.
-3. **Conjunto de estados = `unsigned long long` (bitmask).** Bit `i` ligado = estado `i` no conjunto. União = `|`, interseção = `&`, pertence = `(m >> i) & 1`. Isso simplifica fecho-λ, subconjuntos e simulação.
+3. **Conjunto de estados = bitset `Conj`.** Bit `i` ligado = estado `i` no conjunto. Começou como um `unsigned long long` (64 estados); hoje são 4 palavras de 64 bits (256 estados), com `conj_uniao`, `conj_inter`, `CONJ_TEM` etc. Isso simplifica fecho-λ, subconjuntos e simulação.
 4. **λ é a coluna extra** da tabela de transição (símbolo `&` no arquivo).
 5. Funções pequenas (≤ 30 linhas), nomes em português, **um comentário "o que e por quê" por função**.
 6. `-std=c99 -Wall -Wextra -pedantic -Werror` sem nenhum warning.
 
 ```c
-#define MAX_EST 64     /* limite pelo bitmask de 64 bits */
-#define MAX_SIM 16     /* símbolos do alfabeto */
+#define MAX_EST 256    /* bitset de 4 palavras de 64 bits (era 64 com 1 ull) */
+#define MAX_SIM 32     /* símbolos do alfabeto (era 16) */
 #define LAMBDA  MAX_SIM /* coluna extra da tabela */
-typedef unsigned long long Conj;
+typedef struct { unsigned long long w[4]; } Conj;   /* era unsigned long long */
 
 typedef struct {
     int  n_est, n_sim;
@@ -53,7 +53,7 @@ typedef struct {
     Conj delta[MAX_EST][MAX_SIM + 1];  /* delta[q][a] = conjunto de destinos */
 } Automato;
 ```
-Limite de 64 estados é declarado no relatório. Se um AFD resultante estourar 64 (subconjuntos/produto), o programa **avisa e aborta a operação** (não crasha). Alternativa: subir `MAX_EST` para 128 usando `Conj` de 2 `ull` — só se o professor exigir autômatos maiores.
+Limite de estados é declarado no relatório. Se um AFD resultante estourar o limite (subconjuntos/produto/complemento), o programa **avisa e aborta a operação** (não crasha). **Atualização:** `Conj` virou um bitset de 4 `ull`, subindo os limites para `MAX_EST = 256` e `MAX_SIM = 32`.
 
 ### Formato de arquivo oficial (JSON — formato principal)
 
@@ -86,28 +86,15 @@ O formato oficial de entrada definido pelo professor no quadro (ver `docs/enunci
 - **Múltiplos autômatos por arquivo:** o objeto raiz contém um ou mais autômatos indexados por chave (ex.: `"automato1"`, `"automato2"`, até 63 caracteres). Ao carregar com `auto_le_arquivo` (opção 1 do menu), todos entram na lista; `auto_le` valida o arquivo inteiro e carrega o primeiro autômato.
 - **Transições:** lista de triplas `[origem, DESTINO, simbolo]` — note que o **símbolo fica por último**, conforme o modelo do quadro.
 - **Transição lambda (λ):** representada por `'&'`.
-- **Símbolos:** strings com exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 16 símbolos).
+- **Símbolos:** strings com exatamente 1 caractere visível ASCII (sem espaços, caracteres de controle, `'#'` ou `'&'`; máximo 32 símbolos — eram 16).
 - **Múltiplos iniciais:** suportados pela chave `"estados-iniciais"`, contendo 1 ou mais estados.
 - **Ordem das chaves e duplicidade:** a ordem das chaves dentro do autômato é livre, mas chaves duplicadas (nomes de autômatos na raiz, campos do autômato como `"palavras-teste"` ou subchaves `"aceitas"`/`"rejeitadas"`) são rejeitadas com erro.
 - **Notação flexível de conjuntos:** no quadro foram usados `{ }`; o parser aceita tanto listas JSON padrão `[ ... ]` quanto `{ ... }` contendo apenas strings.
 - **Palavras-teste (opcional):** bloco `"palavras-teste"` integrado com `"aceitas"` e `"rejeitadas"` (máximo de 64 palavras por lista, `MAX_PALAVRAS = 64`, com até 127 caracteres cada, `TAM_PALAVRA - 1`; exceder esses limites gera erro com linha).
-- **Validação estática e escape:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 64 estados) e tokens de string até 511 caracteres (nunca truncam silenciosamente). Na exportação `.json`, `"` e `\` (além de `\n`, `\r`, `\t`) são escapados em nomes, símbolos e palavras.
+- **Validação estática e escape:** estados devem ter de 1 a 31 caracteres visíveis (sem espaços, controle ou `'#'`; máximo 256 estados — eram 64) e tokens de string até 511 caracteres (nunca truncam silenciosamente). Na exportação `.json`, `"` e `\` (além de `\n`, `\r`, `\t`) são escapados em nomes, símbolos e palavras.
 
-#### Formato `.txt` (legado)
-Mantido para retrocompatibilidade, ativado automaticamente quando o arquivo possui extensão `.txt`:
-```
-# comentário
-alfabeto: a b
-estados: q0 q1 q2
-iniciais: q0
-finais: q2
-transicoes:
-q0 a q1
-q0 & q2
-q1 b q1 q2
-```
-- `&` = λ; formato `origem simbolo destino...`; linhas iniciadas por `#` são comentários.
-- Parser valida tudo e reporta erro com **número da linha** (estado inexistente, símbolo fora do alfabeto, sem inicial…).
+#### Arquivos `.txt`
+Não são mais aceitos como autômato (recusados pela extensão). Servem só para **listas de palavras** a testar (item 5): uma palavra por linha, linha vazia = λ.
 
 ---
 
@@ -119,14 +106,14 @@ LFA_AFs/
 ├── Makefile             # make · make test · make clean · make valgrind
 ├── src/
 │   ├── automato.h/.c    # struct, helpers de Conj, criar/copiar     (P1)
-│   ├── io.h/.c          # ler .json (principal) e .txt (legado), imprimir tabela (P1)
-│   ├── exporta.h/.c     # salvar .json, .txt, .dot, .jff            (P1)
+│   ├── io.h/.c          # ler .json, imprimir tabela                       (P1)
+│   ├── exporta.h/.c     # salvar .json, .dot, .jff em output/       (P1)
 │   ├── conv.h/.c        # item 1 (P1) · itens 2 e 3 (P2)
 │   ├── minimiza.h/.c    # completar, alcançáveis, minimizar, complemento (P3)
 │   ├── simula.h/.c      # testar palavra, modo terminal/arquivo     (P4)
 │   ├── produto.h/.c     # união, interseção, subtração              (P4)
 │   └── main.c           # menu (P1)
-├── exemplos/            # arquivos .json e .txt (AFN, AFN-λ, AFD, palavras)
+├── exemplos/            # autômatos .json (AFN, AFN-λ, AFD) + palavras.txt
 ├── tests/
 │   ├── equiv.c          # verificador de equivalência por força bruta (P3)
 │   ├── run_tests.sh     # roda todos os casos e compara com esperado
@@ -138,16 +125,19 @@ Cada pessoa mexe em **arquivos diferentes** → quase nenhum conflito de merge.
 
 ### Menu do programa
 ```
- 1) Carregar automato (.json/.txt)  6) Uniao          (AFD-2)
- 2) Varios iniciais -> AFN-lambda   7) Intersecao     (AFD-2)
- 3) AFN-lambda -> AFN               8) Subtracao A-B  (AFD-2)
- 4) AFN -> AFD                      9) Complemento    (AFD-1)
- 5) Minimizar AFD                   T) Testar palavras
- E) Exportar (.json/.txt/.dot/.jff) P) Palavras-teste (auto)
- M) Mostrar automato                L) Listar automatos
+========================= LFA_AFs =========================
+ Em memória: nenhum autômato (use 1 para carregar)
+
+ 1) Carregar autômato (.json)      6) União           (2 AFDs)
+ 2) Vários iniciais -> AFN-λ       7) Interseção      (2 AFDs)
+ 3) AFN-λ -> AFN                   8) Subtração A-B   (2 AFDs)
+ 4) AFN -> AFD                     9) Complemento     (1 AFD)
+ 5) Minimizar AFD                  T) Testar palavras
+ M) Mostrar autômato               P) Palavras-teste do JSON
+ E) Exportar (.json/.dot/.jff)     L) Listar autômatos
  0) Sair
 ```
-Há uma **lista de autômatos carregados e gerados**: a opção 1 carrega **todos os autômatos presentes no arquivo** (.json ou .txt). Cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). A opção `P` (bem como a subopção `p` dentro de `T) Testar palavras`, que oferece `t/a/p` para terminal, arquivo ou palavras-teste) executa automaticamente os casos de `palavras-teste` do autômato selecionado. Toda operação imprime a tabela do resultado e oferece exportar (`.json`, `.txt`, `.dot`, `.jff`).
+Há uma **lista de até 32 autômatos carregados e gerados**: a opção 1 lista os `.json` de `exemplos/` numerados (ou aceita um caminho) e carrega **todos os autômatos presentes no arquivo** (até 64 por arquivo, limitado ao espaço livre na lista). Com um só em memória ele é usado direto; senão cada operação pede o índice do autômato na lista (ou de A e B para operações binárias 6–8). A opção `P` (bem como a subopção `p` dentro de `T) Testar palavras`, que oferece `t/a/p` para terminal, arquivo ou palavras-teste) executa automaticamente os casos de `palavras-teste` do autômato selecionado. Toda operação imprime a tabela do resultado e oferece exportar para `output/` (`.json`, `.dot`, `.jff`).
 
 ---
 
@@ -196,11 +186,10 @@ typedef struct {
 } PalavrasTeste;
 
 void auto_zera(Automato *a);
-int  auto_le(const char *arq, Automato *a);            /* 0 = ok, !=0 erro (msg em stderr); suporta .json e .txt legado */
+int  auto_le(const char *arq, Automato *a);            /* 0 = ok, !=0 erro (msg em stderr); so .json */
 int  auto_le_arquivo(const char *arq, Automato *lista, char nomes[][TAM_AUTO_NOME],
                      PalavrasTeste *testes, int max, int *n);
 void auto_imprime(const Automato *a);
-int  auto_salva_txt(const Automato *a, const char *arq);
 int  auto_salva_dot(const Automato *a, const char *arq);
 int  auto_salva_jff(const Automato *a, const char *arq);
 int  auto_salva_json(const Automato *a, const char *arq);
@@ -346,7 +335,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 - **Roteiro de demo (~10 min):** carregar .json com autômatos (opção 1 carrega todos) → converter AFN-λ p/ AFN → AFD → minimizar → testar palavras (palavras-teste do JSON, terminal e arquivo) → carregar 2º AFD → união/interseção/subtração → complemento → exportar (.json, .dot, .jff) e abrir no Graphviz/JFLAP.
 - Cada pessoa apresenta **seus** itens, mas o grupo treina trocar de papel.
 - **Folha de cola de 1 página por algoritmo:** ideia em 2 linhas, exemplo pequeno desenhado, complexidade, onde está no código.
-- Perguntas prováveis: por que bitmask? por que limite de 64? como evita loop no fecho-λ? por que completar antes do complemento? por que o produto cobre união/interseção/subtração com a mesma função? por que a minimização por pares é correta?
+- Perguntas prováveis: por que bitset? por que os limites de 256 estados e 32 símbolos? como evita loop no fecho-λ? por que completar antes do complemento? por que o produto cobre união/interseção/subtração com a mesma função? por que a minimização por pares é correta?
 - Relatório curto (3–6 págs): problema, decisões (§2), algoritmos, formato de arquivo, como compilar/usar, testes, limitações.
 
 ---
@@ -359,7 +348,7 @@ Automação: issue com PR aberto vai para "Em revisão"; PR mergeado fecha a iss
 
 | Risco | Mitigação |
 |---|---|
-| Formato de entrada diferente do esperado pelo professor | Mitigado: formato JSON oficial do quadro do professor documentado e suportado como principal; .txt legado preservado |
+| Formato de entrada diferente do esperado pelo professor | Mitigado: formato JSON oficial do quadro do professor documentado e suportado como principal; .txt removido como formato de autômato |
 | Alguém atrasar | Quadro visível; revisão cruzada; P1 e P3 se ajudam (núcleo ↔ minimização) |
 | Conflitos de merge | Um módulo por pessoa; PRs pequenos |
 | Código que só o autor entende | Revisão em anel + cada um explica um item alheio no ensaio |

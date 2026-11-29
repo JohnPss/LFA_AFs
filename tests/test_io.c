@@ -1,27 +1,21 @@
-/* Testes de src/io.c: arquivos validos e invalidos em formato .txt e .json. */
+/* Testes de src/io.c: arquivos .json validos e invalidos; outras extensoes sao recusadas. */
 #include <string.h>
 #include "teste.h"
 #include "io.h"
 #include "simula.h"
+#include "equiv.h"
 
 #define INV "tests/casos/invalidos/"
 #define SAIDA_ERROS "bin/test_io_stderr.txt"
 
-static const struct { const char *arq; int linha; } INVALIDOS_TXT[] = {
-    {INV "sem_alfabeto.txt", 1},        {INV "ordem_errada.txt", 3},
-    {INV "simbolo_longo.txt", 1},       {INV "simbolo_lambda.txt", 1},
-    {INV "simbolo_repetido.txt", 1},    {INV "muitos_simbolos.txt", 1},
-    {INV "estado_repetido.txt", 2},     {INV "sem_estados.txt", 2},
-    {INV "nome_longo.txt", 2},          {INV "muitos_estados.txt", 2},
-    {INV "sem_inicial.txt", 3},         {INV "inicial_inexistente.txt", 3},
-    {INV "final_inexistente.txt", 4},   {INV "lixo_apos_transicoes.txt", 5},
-    {INV "origem_inexistente.txt", 6},  {INV "destino_inexistente.txt", 6},
-    {INV "simbolo_fora.txt", 6},        {INV "transicao_incompleta.txt", 6},
-    {INV "linha_longa.txt", 6},         {INV "sem_transicoes.txt", 0},
-    {INV "vazio.txt", 0},               {INV "nao_existe.txt", 0},
-    {INV "sem_finais.txt", 4},
+/* Automatos so entram por .json: qualquer outra extensao e recusada, mesmo se o arquivo existir. */
+static const char *NAO_JSON[] = {
+    "exemplos/palavras.txt",        /* existe, mas .txt so serve para listas de palavras */
+    "exemplos/afn_exemplo.txt",     /* formato antigo, removido */
+    "exemplos/afn_exemplo",         /* sem extensao */
+    "exemplos/afn_exemplo.json.bak",
 };
-#define N_INVALIDOS_TXT ((int)(sizeof INVALIDOS_TXT / sizeof INVALIDOS_TXT[0]))
+#define N_NAO_JSON ((int)(sizeof NAO_JSON / sizeof NAO_JSON[0]))
 
 static const char *INVALIDOS_JSON[] = {
     INV "simbolo_fora_alfabeto.json",
@@ -53,46 +47,66 @@ static const char *INVALIDOS_JSON[] = {
     INV "sem_alfabeto.json",
     INV "sem_finais.json",
     INV "sem_transicoes.json",
+    INV "simbolo_lambda.json",
+    INV "muitos_simbolos.json",
+    INV "nome_longo.json",
+    INV "muitos_estados.json",
+    INV "nao_existe.json",
+    INV "pt_raiz_sem_automato.json",
+    INV "pt_raiz_duplicada.json",
+    INV "iniciais_singular_e_plural.json",
+    INV "descricao_nao_string.json",
+    INV "descricao_duplicada.json",
+    INV "simbolo_lambda_utf8.json",
 };
 #define N_INVALIDOS_JSON ((int)(sizeof INVALIDOS_JSON / sizeof INVALIDOS_JSON[0]))
 
 static void testa_afn_exemplo(void) {
     Automato a;
-    CHECA(auto_le("exemplos/afn_exemplo.txt", &a) == 0);
+    CHECA(auto_le("exemplos/afn_exemplo.json", &a) == 0);
     CHECA(a.n_sim == 2 && a.alfa[0] == 'a' && a.alfa[1] == 'b');
     CHECA(a.n_est == 3 && strcmp(a.nome[2], "q2") == 0);
-    CHECA(a.ini == CONJ_UNITARIO(0) && a.fin == CONJ_UNITARIO(2));
-    CHECA(a.delta[0][0] == (CONJ_UNITARIO(0) | CONJ_UNITARIO(1)));
-    CHECA(a.delta[0][1] == CONJ_UNITARIO(0));
-    CHECA(a.delta[1][1] == CONJ_UNITARIO(2));
-    CHECA(a.delta[1][0] == CONJ_VAZIO && a.delta[0][LAMBDA] == CONJ_VAZIO);
+    CHECA(conj_igual(a.ini, CONJ_UNITARIO(0)) && conj_igual(a.fin, CONJ_UNITARIO(2)));
+    CHECA(conj_igual(a.delta[0][0], conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1))));
+    CHECA(conj_igual(a.delta[0][1], CONJ_UNITARIO(0)));
+    CHECA(conj_igual(a.delta[1][1], CONJ_UNITARIO(2)));
+    CHECA(conj_igual(a.delta[1][0], CONJ_VAZIO) && conj_igual(a.delta[0][LAMBDA], CONJ_VAZIO));
 }
 
 static void testa_afnlambda_exemplo(void) {
     Automato a;
-    CHECA(auto_le("exemplos/afnlambda_exemplo.txt", &a) == 0);
-    CHECA(a.delta[0][LAMBDA] == CONJ_UNITARIO(1));
-    CHECA(a.delta[1][1] == CONJ_UNITARIO(1));
+    CHECA(auto_le("exemplos/afnlambda_exemplo.json", &a) == 0);
+    CHECA(conj_igual(a.delta[0][LAMBDA], CONJ_UNITARIO(1)));
+    CHECA(conj_igual(a.delta[1][1], CONJ_UNITARIO(1)));
 }
 
-static void testa_formato_livre(void) {
+/* 2 iniciais, nenhum final, transicao repetida e lambda. */
+static void testa_sem_finais(void) {
     Automato a;
-    CHECA(auto_le("tests/casos/validos/formato_livre.txt", &a) == 0);
+    CHECA(auto_le("tests/casos/validos/finais_vazio.json", &a) == 0);
     CHECA(a.n_sim == 2 && a.n_est == 3);
-    CHECA(a.ini == (CONJ_UNITARIO(0) | CONJ_UNITARIO(2)));
-    CHECA(a.fin == CONJ_VAZIO);
-    CHECA(a.delta[0][0] == (CONJ_UNITARIO(1) | CONJ_UNITARIO(2)));
-    CHECA(a.delta[1][LAMBDA] == CONJ_UNITARIO(2));
-    CHECA(a.delta[2][1] == CONJ_UNITARIO(0));
+    CHECA(conj_igual(a.ini, conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(2))));
+    CHECA(conj_igual(a.fin, CONJ_VAZIO));
+    CHECA(conj_igual(a.delta[0][0], conj_uniao(CONJ_UNITARIO(1), CONJ_UNITARIO(2))));
+    CHECA(conj_igual(a.delta[1][LAMBDA], CONJ_UNITARIO(2)));
+    CHECA(conj_igual(a.delta[2][1], CONJ_UNITARIO(0)));
 }
 
 static void testa_limite(void) {
-    Automato a;
-    CHECA(auto_le("tests/casos/validos/limite_64_estados.txt", &a) == 0);
-    CHECA(a.n_est == MAX_EST && a.n_sim == MAX_SIM);
+    static Automato a;
+    CHECA(auto_le("tests/casos/validos/limite_64_estados.json", &a) == 0);   /* limite antigo */
+    CHECA(a.n_est == 64 && a.n_sim == 16);
     CHECA(strlen(a.nome[63]) == TAM_NOME - 1);
-    CHECA(a.delta[0][0] == conj_todos(MAX_EST));
-    CHECA(a.fin == CONJ_UNITARIO(63));
+    CHECA(conj_igual(a.delta[0][0], conj_todos(64)));
+    CHECA(conj_igual(a.fin, CONJ_UNITARIO(63)));
+    /* limite atual: 256 estados de 31 caracteres e 32 simbolos (257 e 33 estao em invalidos/) */
+    CHECA(auto_le("tests/casos/validos/limite_256_estados.json", &a) == 0);
+    CHECA(a.n_est == MAX_EST && a.n_sim == MAX_SIM && MAX_EST == 256 && MAX_SIM == 32);
+    CHECA(strlen(a.nome[MAX_EST - 1]) == TAM_NOME - 1);
+    CHECA(conj_igual(a.delta[0][0], conj_todos(MAX_EST)));
+    CHECA(conj_igual(a.fin, CONJ_UNITARIO(MAX_EST - 1)));
+    CHECA(conj_igual(a.delta[MAX_EST - 1][1], CONJ_UNITARIO(0)));
+    CHECA(aceita(&a, "a") && aceita(&a, "ab") && !aceita(&a, "") && !aceita(&a, "b"));
 }
 
 static void le_tudo(const char *arq, char *buf, size_t tam) {
@@ -102,18 +116,21 @@ static void le_tudo(const char *arq, char *buf, size_t tam) {
     if (f) fclose(f);
 }
 
-static void testa_invalidos_txt(void) {
+/* Arquivos que nao sao .json: auto_le e auto_le_arquivo recusam com mensagem. */
+static void testa_nao_json(void) {
     static char erros[16384];
-    char esperado[128];
-    Automato a;
+    Automato a, lista[2];
+    char esperado[160];
+    int n = 0;
     if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
-    for (int i = 0; i < N_INVALIDOS_TXT; i++)
-        CHECA(auto_le(INVALIDOS_TXT[i].arq, &a) != 0);
+    for (int i = 0; i < N_NAO_JSON; i++) {
+        CHECA(auto_le(NAO_JSON[i], &a) != 0);
+        CHECA(auto_le_arquivo(NAO_JSON[i], lista, NULL, NULL, 2, &n) != 0);
+    }
     fflush(stderr);
     le_tudo(SAIDA_ERROS, erros, sizeof erros);
-    for (int i = 0; i < N_INVALIDOS_TXT; i++) {
-        if (INVALIDOS_TXT[i].linha) sprintf(esperado, "%s:%d: ", INVALIDOS_TXT[i].arq, INVALIDOS_TXT[i].linha);
-        else sprintf(esperado, "%s: ", INVALIDOS_TXT[i].arq);
+    for (int i = 0; i < N_NAO_JSON; i++) {
+        sprintf(esperado, "%s: formato não suportado", NAO_JSON[i]);
         if (!strstr(erros, esperado)) printf("  faltou a mensagem \"%s...\"\n", esperado);
         CHECA(strstr(erros, esperado) != NULL);
     }
@@ -130,12 +147,12 @@ static void testa_json_quadro(void) {
     CHECA(strcmp(nomes[0], "automato1") == 0);
     Automato *a = &autos[0];
     CHECA(a->n_est == 3 && a->n_sim == 2);
-    CHECA(a->ini == CONJ_UNITARIO(0));
-    CHECA(a->fin == CONJ_UNITARIO(2));
-    CHECA(a->delta[0][0] == (CONJ_UNITARIO(0) | CONJ_UNITARIO(1)));
-    CHECA(a->delta[0][1] == CONJ_UNITARIO(0));
-    CHECA(a->delta[1][1] == CONJ_UNITARIO(2));
-    CHECA(a->delta[1][LAMBDA] == CONJ_UNITARIO(2));
+    CHECA(conj_igual(a->ini, CONJ_UNITARIO(0)));
+    CHECA(conj_igual(a->fin, CONJ_UNITARIO(2)));
+    CHECA(conj_igual(a->delta[0][0], conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1))));
+    CHECA(conj_igual(a->delta[0][1], CONJ_UNITARIO(0)));
+    CHECA(conj_igual(a->delta[1][1], CONJ_UNITARIO(2)));
+    CHECA(conj_igual(a->delta[1][LAMBDA], CONJ_UNITARIO(2)));
 
     CHECA(pt[0].n_aceitas == 2);
     CHECA(pt[0].n_rejeitadas == 2);
@@ -156,7 +173,7 @@ static void testa_json_variacoes(void) {
     Automato a1, a2;
     CHECA(auto_le("tests/casos/validos/chaves_fora_de_ordem.json", &a1) == 0);
     CHECA(a1.n_est == 2 && a1.n_sim == 2);
-    CHECA(a1.ini == CONJ_UNITARIO(0) && a1.fin == CONJ_UNITARIO(1));
+    CHECA(conj_igual(a1.ini, CONJ_UNITARIO(0)) && conj_igual(a1.fin, CONJ_UNITARIO(1)));
     CHECA(aceita(&a1, "a") == 1 && aceita(&a1, "ab") == 1 && aceita(&a1, "b") == 0);
 
     CHECA(auto_le("tests/casos/validos/conjuntos_chaves.json", &a2) == 0);
@@ -195,7 +212,7 @@ static void testa_json_limite_automatos(void) {
     CHECA(auto_le_arquivo("tests/casos/validos/multiplos_automatos.json", autos, nomes, NULL, 1, &n) != 0);
     fflush(stderr);
     le_tudo(SAIDA_ERROS, erros, sizeof erros);
-    CHECA(strstr(erros, "limite de automatos no arquivo excedido") != NULL);
+    CHECA(strstr(erros, "o arquivo tem mais autômatos do que o espaço livre em memória (1 vaga)") != NULL);
 }
 
 /* issue #23: estado inicial sem nenhuma transicao de saida (so aceita
@@ -203,16 +220,16 @@ static void testa_json_limite_automatos(void) {
  * arquivo (idempotente, nao e erro nem gera nao-determinismo). */
 static void testa_casos_extremos_validos(void) {
     Automato a;
-    CHECA(auto_le("tests/casos/validos/inicial_sem_saidas.txt", &a) == 0);
+    CHECA(auto_le("tests/casos/validos/inicial_sem_saidas.json", &a) == 0);
     CHECA(!auto_e_completo(&a));
-    CHECA(a.delta[auto_indice_estado(&a, "q0")][0] == CONJ_VAZIO);
-    CHECA(a.delta[auto_indice_estado(&a, "q0")][1] == CONJ_VAZIO);
+    CHECA(conj_igual(a.delta[auto_indice_estado(&a, "q0")][0], CONJ_VAZIO));
+    CHECA(conj_igual(a.delta[auto_indice_estado(&a, "q0")][1], CONJ_VAZIO));
     CHECA(!aceita(&a, ""));
     CHECA(!aceita(&a, "a"));
     CHECA(!aceita(&a, "ab"));
 
-    CHECA(auto_le("tests/casos/validos/transicao_repetida.txt", &a) == 0);
-    CHECA(a.delta[auto_indice_estado(&a, "q0")][0] == CONJ_UNITARIO(auto_indice_estado(&a, "q1")));
+    CHECA(auto_le("tests/casos/validos/transicao_repetida.json", &a) == 0);
+    CHECA(conj_igual(a.delta[auto_indice_estado(&a, "q0")][0], CONJ_UNITARIO(auto_indice_estado(&a, "q1"))));
     CHECA(aceita(&a, "a"));
     CHECA(!aceita(&a, "aa"));
 }
@@ -235,17 +252,83 @@ static void testa_invalidos_json(void) {
     }
 }
 
+/* Variacoes do formato do professor/colega: "palavras-teste" na raiz (vale para o automato
+ * anterior), "descricao", "estado-inicial" singular e lambda escrita como "λ" ou "ε". */
+static void testa_json_variacoes_formato(void) {
+    static Automato autos[4], q;
+    static char nomes[4][TAM_AUTO_NOME];
+    static PalavrasTeste pt[4];
+    int n = 0;
+
+    /* foto do quadro: palavras-teste fora do objeto do automato */
+    CHECA(auto_le_arquivo("exemplos/quadro_professor.json", autos, nomes, pt, 4, &n) == 0);
+    CHECA(n == 2 && strcmp(nomes[0], "automato1") == 0 && strcmp(nomes[1], "automato2") == 0);
+    CHECA(pt[0].n_aceitas == 2 && strcmp(pt[0].aceitas[0], "abab") == 0 && strcmp(pt[0].aceitas[1], "ab") == 0);
+    CHECA(pt[0].n_rejeitadas == 2 && strcmp(pt[0].rejeitadas[1], "bbb") == 0);
+    CHECA(pt[1].n_aceitas == 3 && strcmp(pt[1].aceitas[0], "1") == 0);
+    CHECA(pt[1].n_rejeitadas == 3 && pt[1].rejeitadas[0][0] == '\0');
+    CHECA(testa_palavras_automato(&autos[0], &pt[0]) == 0);
+    CHECA(testa_palavras_automato(&autos[1], &pt[1]) == 0);
+    CHECA(autos[0].desc[0] == '\0');
+    CHECA(auto_le("exemplos/quadro_exemplo.json", &q) == 0);   /* mesmo automato, palavras dentro */
+    CHECA(equivalentes(&q, &autos[0], 8, NULL) == 1);
+    CHECA(auto_le("exemplos/quadro_professor.json", &q) == 0);  /* sem vetor de testes: descarta */
+    CHECA(q.n_est == 3);
+
+    /* descricao (com aspas escapadas e UTF-8) */
+    CHECA(auto_le_arquivo("exemplos/com_descricao.json", autos, nomes, pt, 4, &n) == 0 && n == 2);
+    CHECA(strcmp(autos[0].desc, "Palavras que terminam com b") == 0);
+    CHECA(strcmp(autos[1].desc, "Come\xC3\xA7" "a e termina com \"a\" \xE2\x80\x94 AFN cujo AFD tem estado \xE2\x88\x85") == 0);
+
+    /* estado-inicial singular; lambda como "λ" (automato1), "ε" e "&" (automato2) */
+    CHECA(auto_le_arquivo("exemplos/estado_inicial_singular.json", autos, nomes, pt, 4, &n) == 0 && n == 2);
+    CHECA(conj_igual(autos[0].ini, CONJ_UNITARIO(0)) && conj_igual(autos[0].delta[0][LAMBDA], CONJ_UNITARIO(1)));
+    CHECA(conj_igual(autos[1].ini, CONJ_UNITARIO(0)));
+    CHECA(conj_igual(autos[1].delta[0][LAMBDA], CONJ_UNITARIO(1)));   /* s -ε-> t */
+    CHECA(conj_igual(autos[1].delta[2][LAMBDA], CONJ_UNITARIO(0)));   /* u -&-> s */
+    CHECA(pt[0].n_aceitas == 4 && pt[1].n_aceitas == 3);              /* dentro e na raiz */
+    CHECA(aceita(&autos[0], "") && aceita(&autos[0], "aabb") && !aceita(&autos[0], "ba"));
+    CHECA(aceita(&autos[1], "0101") && !aceita(&autos[1], "10"));
+}
+
+/* Mensagens claras para os erros das variacoes de formato. */
+static void testa_mensagens_variacoes(void) {
+    static char erros[8192];
+    static const char *CASOS[][2] = {
+        {INV "pt_raiz_sem_automato.json", ":2: 'palavras-teste' fora de um autômato precisa vir logo depois dele"},
+        {INV "pt_raiz_duplicada.json", ":7: palavras-teste repetidas para o autômato 'automato1'"},
+        {INV "iniciais_singular_e_plural.json", "use 'estados-iniciais' ou 'estado-inicial', não os dois"},
+        {INV "descricao_nao_string.json", "'descricao' deve ser uma string"},
+        {INV "descricao_duplicada.json", "chave repetida 'descricao'"},
+        {INV "simbolo_lambda_utf8.json", "'&', '\xCE\xBB' e '\xCE\xB5' são reservados para lambda"},
+        {INV "muitos_estados.json", "mais de 256 estados"},
+        {INV "muitos_simbolos.json", "mais de 32 símbolos"},
+    };
+    static Automato a;
+    int n = (int)(sizeof CASOS / sizeof CASOS[0]);
+    if (!freopen(SAIDA_ERROS, "w", stderr)) { CHECA(0); return; }
+    for (int i = 0; i < n; i++) CHECA(auto_le(CASOS[i][0], &a) != 0);
+    fflush(stderr);
+    le_tudo(SAIDA_ERROS, erros, sizeof erros);
+    for (int i = 0; i < n; i++) {
+        if (!strstr(erros, CASOS[i][1])) printf("  faltou a mensagem \"%s\" (%s)\n", CASOS[i][1], CASOS[i][0]);
+        CHECA(strstr(erros, CASOS[i][1]) != NULL);
+    }
+}
+
 int main(void) {
     testa_afn_exemplo();
     testa_afnlambda_exemplo();
-    testa_formato_livre();
+    testa_sem_finais();
     testa_limite();
-    testa_invalidos_txt();
+    testa_nao_json();
     testa_json_quadro();
     testa_json_variacoes();
     testa_json_multiplos();
     testa_json_limite_automatos();
     testa_casos_extremos_validos();
     testa_invalidos_json();
+    testa_json_variacoes_formato();
+    testa_mensagens_variacoes();
     return FIM_TESTES();
 }

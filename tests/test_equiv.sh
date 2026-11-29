@@ -1,5 +1,5 @@
 #!/bin/sh
-# Teste do executavel bin/equiv (issue #21): .txt, .json, sintaxe :nome, mesmo arquivo e erros.
+# Teste do executavel bin/equiv (issue #21): .json, sintaxe :nome, mesmo arquivo e erros.
 falhou=0
 BIN="${BIN_DIR:-bin}"
 EQUIV="$BIN/equiv"
@@ -12,12 +12,12 @@ checa_san() {
     fi
 }
 
-# 1) Equivalentes: .json:nome vs .txt legado (mesma linguagem (a|b)*ab) + palavras-teste do JSON.
-$RUNNER "$EQUIV" exemplos/varios_automatos.json:afn_exemplo exemplos/afn_exemplo.txt > "$SAIDA" 2>&1
+# 1) Equivalentes: .json:nome vs outro .json (mesma linguagem (a|b)*ab) + palavras-teste dos dois.
+$RUNNER "$EQUIV" exemplos/varios_automatos.json:afn_exemplo exemplos/afn_exemplo.json > "$SAIDA" 2>&1
 rc=$?
 checa_san
 if [ "$rc" -ne 0 ] || ! grep -qF "EQUIVALENTES (tamanho 0..8)" "$SAIDA"; then
-    echo "  FALHOU tests/test_equiv.sh: varios_automatos.json:afn_exemplo vs afn_exemplo.txt (rc=$rc)"
+    echo "  FALHOU tests/test_equiv.sh: varios_automatos.json:afn_exemplo vs afn_exemplo.json (rc=$rc)"
     falhou=1
 fi
 
@@ -48,12 +48,13 @@ if [ "$rc" -ne 1 ] || ! grep -qF 'DIFERENTES: contraexemplo "a"' "$SAIDA"; then
     falhou=1
 fi
 
-# 5) Erros: limite > 5 milhoes (|Sigma|=2, N=25 -> 2^25 > 5M), automato inexistente e argumentos invalidos.
+# 5) Erros: limite > 5 milhoes (|Sigma|=2, N=25 -> 2^25 > 5M), automato inexistente, .txt e argumentos invalidos.
 for args in \
-    "exemplos/afn_exemplo.txt exemplos/afn_exemplo.txt 25" \
+    "exemplos/afn_exemplo.json exemplos/afn_exemplo.json 25" \
     "exemplos/varios_automatos.json afn_exemplo nao_existe" \
-    "exemplos/varios_automatos.json:invalido exemplos/afn_exemplo.txt" \
-    "exemplos/afn_exemplo.txt"; do
+    "exemplos/varios_automatos.json:invalido exemplos/afn_exemplo.json" \
+    "exemplos/palavras.txt exemplos/afn_exemplo.json" \
+    "exemplos/afn_exemplo.json"; do
     # shellcheck disable=SC2086
     $RUNNER "$EQUIV" $args > "$SAIDA" 2>&1
     rc=$?
@@ -150,7 +151,7 @@ if [ "$rc" -ne 3 ] || ! grep -qF 'PALAVRA-TESTE INCONSISTENTE: "a" (A=ACEITA, B=
 fi
 
 # 8) Mensagem consistente de excede_limite sem potencia parcial.
-$RUNNER "$EQUIV" exemplos/afn_exemplo.txt exemplos/afn_exemplo.txt 25 > "$SAIDA" 2>&1
+$RUNNER "$EQUIV" exemplos/afn_exemplo.json exemplos/afn_exemplo.json 25 > "$SAIDA" 2>&1
 rc=$?
 checa_san
 if [ "$rc" -ne 2 ] || ! grep -qF "equiv: abortado (|Sigma|^N > 5000000, |Sigma|=2, N=25)" "$SAIDA"; then

@@ -15,7 +15,7 @@ static int unifica_alfabetos(const Automato *a, const Automato *b, Automato *o) 
             char c = atual->alfa[s];
             if (auto_indice_simbolo(o, c) >= 0) continue;
             if (auto_adiciona_simbolo(o, c) < 0) {
-                fprintf(stderr, "produto_base: alfabeto comum excede %d simbolos\n", MAX_SIM);
+                fprintf(stderr, "produto_base: alfabeto comum excede %d símbolos\n", MAX_SIM);
                 return 1;
             }
         }
@@ -52,21 +52,23 @@ static int busca_par(const int pa[MAX_EST], const int pb[MAX_EST], int n, int p,
     return -1;
 }
 
-/* Insere um par novo, mantendo nomes unicos mesmo quando precisam ser abreviados. */
+/* Insere um par novo, mantendo nomes unicos mesmo quando precisam ser abreviados.
+ * O nome do par e "(p,q)": os parenteses deixam claro onde cada par comeca e termina
+ * em listas como {(par,q0),(impar,q1)}. */
 static int insere_par(const Automato *a, const Automato *b, Automato *o,
                      int pa[MAX_EST], int pb[MAX_EST], int p, int q, enum Modo modo) {
-    char base[2 * TAM_NOME + 2], nome[TAM_NOME];
+    char base[2 * TAM_NOME + 4], nome[TAM_NOME];
     int i = busca_par(pa, pb, o->n_est, p, q);
     if (i >= 0) return i;
     if (o->n_est == MAX_EST) {
-        fprintf(stderr, "produto_base: produto excede %d estados alcancaveis\n", MAX_EST);
+        fprintf(stderr, "produto_base: produto excede %d estados alcançáveis\n", MAX_EST);
         return -1;
     }
-    snprintf(base, sizeof base, "%s,%s", a->nome[p], b->nome[q]);
+    snprintf(base, sizeof base, "(%s,%s)", a->nome[p], b->nome[q]);
     auto_nome_unico(o, base, nome);
     i = auto_adiciona_estado(o, nome);
     pa[i] = p; pb[i] = q;
-    if (par_final(a, b, p, q, modo)) o->fin |= CONJ_UNITARIO(i);
+    if (par_final(a, b, p, q, modo)) conj_poe(&o->fin, i);
     return i;
 }
 
@@ -90,7 +92,7 @@ static int percorre_pares(const Automato *a, const Automato *b, Automato *o, enu
 
 /* Remapeia e completa ambos sobre Sigma_A uniao Sigma_B antes de montar o produto. */
 static int produto_base(const Automato *a, const Automato *b, Automato *o, enum Modo modo) {
-    Automato alfa, ar, br, ac, bc;
+    static Automato alfa, ar, br, ac, bc;               /* static: ~280 KB cada, fora da pilha */
     if (!a || !b || !o || !auto_e_afd(a) || !auto_e_afd(b)) {
         fprintf(stderr, "produto_base: entradas devem ser AFDs (converta antes pelo menu)\n");
         return 1;

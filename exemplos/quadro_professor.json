@@ -1,0 +1,34 @@
+{
+  "automato1": {
+    "alfabeto": {"a", "b"},
+    "estados": {"Q0", "Q1", "Q2"},
+    "estados-finais": {"Q2"},
+    "estados-iniciais": {"Q0"},
+    "transicoes": {
+      ["Q0", "Q0", "a"],
+      ["Q0", "Q0", "b"],
+      ["Q0", "Q1", "a"],
+      ["Q1", "Q2", "b"],
+      ["Q1", "Q2", "&"]
+    }
+  },
+  "palavras-teste": {
+    "aceitas": ["abab", "ab"],
+    "rejeitadas": ["abb", "bbb"]
+  },
+  "automato2": {
+    "alfabeto": {"0", "1"},
+    "estados": {"A", "B"},
+    "estados-finais": {"B"},
+    "estados-iniciais": {"A"},
+    "transicoes": {
+      ["A", "B", "1"],
+      ["B", "B", "0"],
+      ["B", "B", "1"]
+    }
+  },
+  "palavras-teste": {
+    "aceitas": ["1", "10", "111"],
+    "rejeitadas": ["", "0", "01"]
+  }
+}

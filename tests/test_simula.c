@@ -105,7 +105,7 @@ static void testa_varios_iniciais(void) {
     auto_adiciona_estado(&a, "q0");
     auto_adiciona_estado(&a, "q1");
     auto_adiciona_estado(&a, "q2");
-    a.ini = CONJ_UNITARIO(0) | CONJ_UNITARIO(1);
+    a.ini = conj_uniao(CONJ_UNITARIO(0), CONJ_UNITARIO(1));
     a.fin = CONJ_UNITARIO(2);
     auto_adiciona_transicao(&a, 0, 0, 2);
     auto_adiciona_transicao(&a, 1, 1, 2);

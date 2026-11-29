@@ -1,4 +1,0 @@
-alfabeto: a
-estados: q0
-iniciais: q0
-finais: q0

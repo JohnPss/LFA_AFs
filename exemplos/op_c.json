@@ -1,0 +1,18 @@
+{
+  "op_c": {
+    "alfabeto": ["b", "c"],
+    "estados": ["sem_c", "com_c"],
+    "estados-iniciais": ["sem_c"],
+    "estados-finais": ["com_c"],
+    "transicoes": [
+      ["sem_c", "sem_c", "b"],
+      ["sem_c", "com_c", "c"],
+      ["com_c", "com_c", "b"],
+      ["com_c", "com_c", "c"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["c", "bc", "cb"],
+      "rejeitadas": ["", "b", "bb", "a"]
+    }
+  }
+}

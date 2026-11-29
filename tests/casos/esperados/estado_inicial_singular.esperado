@@ -1,0 +1,16 @@
+# "estado-inicial": "q0" (string, singular) e lambda escrita como "λ", "ε" ou "&".
+@ automato1
+ACEITA <epsilon>
+ACEITA a
+ACEITA b
+ACEITA aabb
+REJEITADA ba
+REJEITADA aba
+@ automato2
+REJEITADA <epsilon>
+REJEITADA 0
+ACEITA 1
+ACEITA 011
+ACEITA 0101
+REJEITADA 10
+ACEITA 11

@@ -1,0 +1,22 @@
+{
+  "afd_nao_minimo": {
+    "alfabeto": ["a", "b"],
+    "estados": ["E0", "E1", "O0", "O1"],
+    "estados-iniciais": ["E0"],
+    "estados-finais": ["E0", "E1"],
+    "transicoes": [
+      ["E0", "O0", "a"],
+      ["E0", "E1", "b"],
+      ["E1", "O1", "a"],
+      ["E1", "E0", "b"],
+      ["O0", "E0", "a"],
+      ["O0", "O1", "b"],
+      ["O1", "E1", "a"],
+      ["O1", "O0", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "b", "aa", "aba"],
+      "rejeitadas": ["a", "ab"]
+    }
+  }
+}

@@ -1,9 +1,0 @@
-# A transicao "q0 a q1" aparece duas vezes: deve ser idempotente (nao e
-# erro, nao duplica destino nem gera nao-determinismo por acidente).
-alfabeto: a
-estados: q0 q1
-iniciais: q0
-finais: q1
-transicoes:
-q0 a q1
-q0 a q1

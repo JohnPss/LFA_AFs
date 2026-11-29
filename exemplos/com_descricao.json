@@ -1,0 +1,36 @@
+{
+  "termina_b": {
+    "descricao": "Palavras que terminam com b",
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q1"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "b"],
+      ["q1", "q0", "a"],
+      ["q1", "q1", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["b", "ab", "abb"],
+      "rejeitadas": ["", "a", "ba"]
+    }
+  },
+  "afn_subconjuntos": {
+    "descricao": "Começa e termina com \"a\" — AFN cujo AFD tem estado ∅",
+    "alfabeto": ["a", "b"],
+    "estados": ["p0", "p1", "p2"],
+    "estados-iniciais": ["p0"],
+    "estados-finais": ["p2"],
+    "transicoes": [
+      ["p0", "p1", "a"],
+      ["p1", "p1", "a"],
+      ["p1", "p1", "b"],
+      ["p1", "p2", "a"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["aa", "aba", "abba", "aaa"],
+      "rejeitadas": ["", "a", "b", "ab", "ba", "baa"]
+    }
+  }
+}

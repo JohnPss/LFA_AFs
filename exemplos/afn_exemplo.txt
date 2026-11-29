@@ -1,9 +1,0 @@
-# AFN que aceita palavras de {a,b} terminadas em "ab"
-alfabeto: a b
-estados: q0 q1 q2
-iniciais: q0
-finais: q2
-transicoes:
-q0 a q0 q1
-q0 b q0
-q1 b q2

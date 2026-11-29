@@ -1,0 +1,12 @@
+{
+  "inicial_sem_saidas": {
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1"],
+    "estados-iniciais": ["q0"],
+    "estados-finais": ["q1"],
+    "transicoes": [
+      ["q1", "q1", "a"],
+      ["q1", "q1", "b"]
+    ]
+  }
+}

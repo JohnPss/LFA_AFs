@@ -158,7 +158,7 @@ int equivalentes_com_testes(const Automato *a, const PalavrasTeste *ta,
 
 #ifndef EQUIV_SEM_MAIN
 
-/* Carrega um automato de um arquivo .txt ou .json (selecionando pelo nome se informado). */
+/* Carrega um automato de um arquivo .json (selecionando pelo nome se informado). */
 static int carrega_spec(const char *arq, const char *nome_alvo,
                         Automato *out, PalavrasTeste *pt_out) {
     static Automato autos[MAX_AUTOS_ARQ];
@@ -232,7 +232,7 @@ static int processa_cli(int argc, char **argv, Automato *a, PalavrasTeste *ta,
     if (argc == 5 && le_tam_max(argv[4], tam_max))
         return carrega_spec(argv[1], argv[2], a, ta) == 0 &&
                carrega_spec(argv[1], argv[3], b, tb) == 0;
-    fprintf(stderr, "uso: bin/equiv <a.txt|a.json[:nome]> <b.txt|b.json[:nome]> [N]\n"
+    fprintf(stderr, "uso: bin/equiv <a.json[:nome]> <b.json[:nome]> [N]\n"
                     "     bin/equiv <arquivo.json> <automato1> <automato2> [N]\n");
     return 0;
 }

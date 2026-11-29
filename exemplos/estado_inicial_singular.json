@@ -1,0 +1,34 @@
+{
+  "automato1": {
+    "descricao": "a*b* com transicao λ (formato com estado-inicial singular)",
+    "alfabeto": ["a", "b"],
+    "estados": ["q0", "q1"],
+    "estado-inicial": "q0",
+    "estados-finais": ["q1"],
+    "transicoes": [
+      ["q0", "q0", "a"],
+      ["q0", "q1", "λ"],
+      ["q1", "q1", "b"]
+    ],
+    "palavras-teste": {
+      "aceitas": ["", "a", "b", "aabb"],
+      "rejeitadas": ["ba", "aba"]
+    }
+  },
+  "automato2": {
+    "alfabeto": ["0", "1"],
+    "estados": ["s", "t", "u"],
+    "estado-inicial": "s",
+    "estados-finais": ["u"],
+    "transicoes": [
+      ["s", "t", "ε"],
+      ["t", "u", "1"],
+      ["u", "s", "&"],
+      ["s", "s", "0"]
+    ]
+  },
+  "palavras-teste": {
+    "aceitas": ["1", "011", "0101"],
+    "rejeitadas": ["", "0", "10"]
+  }
+}
