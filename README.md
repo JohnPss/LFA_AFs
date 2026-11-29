@@ -55,6 +55,7 @@ Autômatos são lidos **apenas de `.json`**, seguindo o modelo do professor ([`d
 ```json
 {
   "automato1": {
+    "descricao": "Palavras que terminam em a ou ab",
     "alfabeto": {"a", "b"},
     "estados": {"Q0", "Q1", "Q2"},
     "estados-finais": {"Q2"},
@@ -69,7 +70,7 @@ Autômatos são lidos **apenas de `.json`**, seguindo o modelo do professor ([`d
 ```
 
 - **Transições e conjuntos:** formato `[origem, destino, simbolo]`, com `"&"`, `"λ"` ou `"ε"` para λ; conjuntos aceitam `{ }` ou `[ ]`, chaves em qualquer ordem e vários autômatos por arquivo (veja `exemplos/`).
-- **Campos opcionais e variações:** `"descricao"` (nome legível), `"estado-inicial"` singular (no lugar de `"estados-iniciais"`, não ambos) e `"palavras-teste"` dentro do autômato ou na raiz logo após ele.
+- **Campos opcionais e variações:** `"descricao"` (nome legível, opcional; aparece na lista e na tabela), `"estado-inicial"` singular (no lugar de `"estados-iniciais"`, não ambos) e `"palavras-teste"` dentro do autômato ou na raiz logo após ele.
 - **Limites:** 256 estados (nome até 31 caracteres), 32 símbolos (1 caractere ASCII visível, sem espaço, `#` ou `&`), 16384 transições, 64 autômatos por arquivo (`--mostra`), 32 autômatos em memória no menu e 64 palavras por lista de `palavras-teste` (até 127 caracteres).
 
 ## Testar palavras por arquivo `.txt`
